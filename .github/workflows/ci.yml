@@ -190,6 +190,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/test-session-summary.sh
+      - run: bash scripts/test-bash-guards.sh
 
   hotel-admin:
     # The Angular admin shell. Its theme is a generated copy of the

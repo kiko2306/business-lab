@@ -37,18 +37,27 @@ fi
 #
 # .env.example and friends are templates, committed on purpose, and are not
 # matched by the path pattern below (it anchors .env to end-of-token).
-ENV_PATH='(^|[[:space:]=<>|;&(])(\./|[[:alnum:]_.~-]*/)*\.env([[:space:]]|$|["'"'"';|&<>)])'
-CONTENT_CMD='(^|[[:space:]|;&(])(cat|bat|less|more|head|tail|tac|nl|strings|xxd|od|base64|cut|paste|column|awk|sed|grep|egrep|fgrep|rg|ag|cp|mv|scp|rsync|install|tee|dd|source)([[:space:]]|$)'
+ENV_PATH='(^|[[:space:]=<>|;&("'"'"'])(\./|[[:alnum:]_.~-]*/)*\.env([[:space:]]|$|["'"'"';|&<>)])'
+# A quote counts as a command start too, so `ssh host 'cat apps/x/.env'` is
+# caught: the remote read used to slip past because `'cat` matched nothing.
+CONTENT_CMD='(^|[[:space:]|;&("'"'"'])(cat|bat|less|more|head|tail|tac|nl|strings|xxd|od|base64|cut|paste|column|awk|sed|grep|egrep|fgrep|rg|ag|cp|mv|scp|rsync|install|tee|dd|source)([[:space:]]|$)'
 # The `.` builtin (source) only counts as a command word — otherwise the bare
 # `.` in `find . -name .env` or `git add .` would look like a read.
 SOURCE_DOT='(^|[;&|(][[:space:]]*)\.[[:space:]]'
+WRITE_TO='>[[:space:]]*(\./|[[:alnum:]_.~-]*/)*\.env([[:space:]]|$)'
 
-if grep -qE "$ENV_PATH" <<<"$cmd" && ! grep -qE '\\\.env' <<<"$cmd"; then
-  if grep -qE "$CONTENT_CMD" <<<"$cmd" \
-    || grep -qE "$SOURCE_DOT" <<<"$cmd" \
-    || grep -qE '>[[:space:]]*(\./|[[:alnum:]_.~-]*/)*\.env([[:space:]]|$)' <<<"$cmd"; then
+# The path and the reading command must sit in the SAME simple command. Checked
+# across the whole string, a task text or heredoc that merely mentions a .env
+# file in one sentence and runs `grep` or `sed` in another was refused, which
+# blocked agent hand-offs again and again (audit Q69). Splitting on newlines,
+# `;`, `|` and `&` keeps every real read (`cat .env`, `x && grep K .env`,
+# `cat .env | head`, a heredoc written into .env) on one segment with its path.
+while IFS= read -r seg; do
+  grep -qE "$ENV_PATH" <<<"$seg" || continue
+  grep -qE '\\\.env' <<<"$seg" && continue
+  if grep -qE "$CONTENT_CMD" <<<"$seg" || grep -qE "$SOURCE_DOT" <<<"$seg" || grep -qE "$WRITE_TO" <<<"$seg"; then
     deny "Refused by .claude/hooks: that command reads or writes a real .env file. This repo is public (kiko2306/business-lab) and .env files hold JWT secrets, DB passwords and per-app credentials — settings.json already denies the Read/Edit/Write tools, and this closes the shell path. Use the matching .env.example template, or ask the user for the value."
   fi
-fi
+done < <(tr ';|&' '\n\n\n' <<<"$cmd")
 
 exit 0
