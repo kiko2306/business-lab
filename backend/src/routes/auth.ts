@@ -424,24 +424,27 @@ router.post('/login/totp', authLimiter, validateBody(schemas.authLoginTotp), mfa
 // ---------------------------------------------------------------------------
 // POST /api/auth/logout
 // ---------------------------------------------------------------------------
-router.post('/logout', authLimiter, authMiddleware, validateBody(schemas.authLogout), async (req: Request, res: Response) => {
+// No authMiddleware on purpose (audit Q19): a user whose access token has
+// expired must still be able to end the session server-side. The refresh token
+// itself is the credential. Always 204, so the answer reveals nothing about
+// whether the token was known.
+router.post('/logout', authLimiter, validateBody(schemas.authLogout), async (req: Request, res: Response) => {
   const { refreshToken } = req.body;
-  const userId = req.user!.id;
 
   if (refreshToken) {
     try {
-      await query('UPDATE refresh_tokens SET revoked = TRUE WHERE token = $1 AND user_id = $2', [
+      const result = await query('UPDATE refresh_tokens SET revoked = TRUE WHERE token = $1 RETURNING user_id', [
         refreshToken,
-        userId,
       ]);
+      if (result.rows.length > 0) {
+        await writeAuditLog({ userId: result.rows[0].user_id, action: 'logout', resource: 'auth', result: 'success' });
+      }
     } catch (err) {
       console.error('Logout token revoke error:', (err as Error).message);
     }
   }
 
-  await writeAuditLog({ userId, action: 'logout', resource: 'auth', result: 'success' });
-
-  return res.json({ message: 'Logged out successfully' });
+  return res.status(204).end();
 });
 
 // ---------------------------------------------------------------------------
