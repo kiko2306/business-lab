@@ -1,5 +1,5 @@
 
-# Last checked for a newer image: 2026-09-28 - bump this date (even with
+# Last checked for a newer image: 2026-12-01 - bump this date (even with
 # no other change) to force a re-pull on every machine that pulls this
 # commit; self-update only recreates an app whose apps/<name>/** changed
 # since its last deploy, so this is what moves a `latest`-tagged image
@@ -8,7 +8,11 @@ services:
   nextcloud:
     mem_limit: 512m
     mem_reservation: 128m
-    image: nextcloud:latest
+    # Pinned to the running major (35.0.1 on home-srv-01, 2026-12-01; audit
+    # Q40). Nextcloud cannot skip a major on upgrade, so a :latest pull after a
+    # long gap can leave it refusing to start. Bump one major at a time; the
+    # cron container below must use the same tag.
+    image: nextcloud:35
     restart: unless-stopped
     ports:
       - "${NEXTCLOUD_PORT:-10260}:80"
@@ -73,7 +77,7 @@ services:
   nextcloud-cron:
     mem_limit: 256m
     mem_reservation: 64m
-    image: nextcloud:latest
+    image: nextcloud:35  # same major as the app container above
     restart: unless-stopped
     entrypoint: /cron.sh
     environment:

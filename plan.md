@@ -36924,3 +36924,7 @@ Issue #18 (audit Q14). The setup-mode middleware counted users and the route ins
 ## 967. Content gets a Home tile
 
 Issue #23 (audit Q20). Content (`/content`) had a route and nav entry but no Home tile. It now has one, gated on `settings:manage` like the route, with en and pt-pt strings. Content and Audit logs became wide tiles so the bento grid still divides into full rows of three (an existing spec caught the uneven row). Frontend 617 tests pass.
+
+## 968. Pin Nextcloud and the ITFlow MariaDB to their running majors
+
+Issue #34 (audit Q40). Both floated on `:latest`. Nextcloud cannot skip a major on upgrade, so a pull after a long gap can leave it refusing to start; MariaDB on `:latest` would run ITFlow's data under a server series it was never upgraded for. Read the running versions on home-srv-01 first: Nextcloud 35.0.1 (container env), and ITFlow's `mariadb_upgrade_info` says 12.3.3 (ITFlow was not running, so the data file was the only witness). Pinned `nextcloud:35` (app and cron) and `mariadb:12.3`, with comments saying to step one major at a time; bumped both "last checked" dates. No unit-test surface: a TODO.md beta item carries the proof.

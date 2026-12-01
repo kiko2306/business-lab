@@ -793,3 +793,10 @@ before anything is built.
       unit's `birthday_is_active` + `promo_is_active` on, seed a reservation
       spanning today with a guest whose `birth_date` matches today, and
       confirm both the birthday email and the promo email arrive.
+- [ ] **Beta-test the pinned Nextcloud and ITFlow MariaDB images (audit Q40, issue #34)**
+      Nextcloud moved from `nextcloud:latest` to `nextcloud:35` (app and
+      cron) and ITFlow's database from `mariadb:latest` to `mariadb:12.3`.
+      After updating `beta`: confirm both apps were recreated, Nextcloud
+      logs in and its admin page shows version 35, `docker exec` is not
+      needed, and ITFlow logs in with its existing data (the DB container
+      log shows MariaDB 12.3.x and no upgrade or crash-recovery errors).

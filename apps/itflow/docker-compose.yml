@@ -1,5 +1,5 @@
 
-# Last checked for a newer image: 2026-09-16 - bump this date (even with
+# Last checked for a newer image: 2026-12-01 - bump this date (even with
 # no other change) to force a re-pull on every machine that pulls this
 # commit; self-update only recreates an app whose apps/<name>/** changed
 # since its last deploy, so this is what moves a `latest`-tagged image
@@ -73,13 +73,15 @@ services:
       retries: 3
       start_period: 60s
 
-  # No pinned-major reason found (§210.1 survey): ITFlow's own install docs
-  # just say "MariaDB, not MySQL" with no version floor/ceiling, and 10.11
-  # predates a real requirement being written down here. Floats on :latest.
+  # Pinned to the series the data directory was last upgraded by (12.3.3 on
+  # home-srv-01, 2026-12-01; audit Q40). ITFlow itself sets no MariaDB floor
+  # (§210.1), but :latest would jump a major on the next pull and run the
+  # data files under a server they were never upgraded for. Move to a new
+  # series deliberately, one step at a time.
   itflow-db:
     mem_limit: 256m
     mem_reservation: 96m
-    image: mariadb:latest
+    image: mariadb:12.3
     restart: unless-stopped
     environment:
       TZ: ${TZ:-UTC}
