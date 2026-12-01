@@ -1,3 +1,4 @@
+# Partial: documents a subset of the API. Pruned of removed routes 2026-12-01; regenerate from the routes (TODO.md).
 openapi: 3.0.3
 info:
   title: Homelab Management API
@@ -337,22 +338,6 @@ paths:
       summary: Save first-start exposure provisioning settings
       responses:
         '200': { description: Saved }
-        '422': { description: Validation error }
-  /services/{name}/exposure:
-    get:
-      security:
-        - bearerAuth: []
-      summary: Read per-service exposure configuration and provisioning status
-      responses:
-        '200': { description: Exposure configuration }
-        '400': { description: Invalid service name }
-    put:
-      security:
-        - bearerAuth: []
-      summary: Configure per-service exposure (enable/disable, upstream host/port)
-      responses:
-        '200': { description: Saved }
-        '400': { description: Invalid service name }
         '422': { description: Validation error }
   /recovery/status:
     get:

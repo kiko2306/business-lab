@@ -848,3 +848,6 @@ before anything is built.
       severity vulnerabilities on 2026-12-01. Run `npm audit` in `e2e/` in a
       container, update the affected packages, and confirm the E2E suite
       still passes.
+
+- [ ] **Regenerate docs/openapi.yaml from the backend routes**
+      The spec documents only part of the API (pruned of dead paths 2026-12-01, audit Q53). Generate it from the Express routes and validation schemas so it cannot drift, and check it in CI.
