@@ -813,3 +813,11 @@ before anything is built.
       project names, no duplicate or orphaned containers appear in
       `docker ps -a`, every proxied hostname still answers, and a document
       dropped into Paperless's drop box is still consumed and virus-scanned.
+- [ ] **Consider publishing no host ports for proxied apps**
+      Today NPM reaches each app through the Docker bridge gateway and the
+      app's published port; #14 and #16 bind four no-login apps to the
+      gateway IP so the LAN cannot reach them. The cleaner end state would
+      put each exposed app on NPM's Docker network and forward to the
+      container name, publishing no host port at all. That changes the
+      exposure code for every app, so weigh it on its own (audit Q4/Q6
+      follow-up, 2026-12-01).

@@ -11,11 +11,11 @@ Open decisions from the [2026-12 audit](audit-2026-12.md). Each has a recommende
 - **Q3** Is anything in `sample/` real client data, and should `sample/` stay in the public repo? → Move it to a private repo.
   **Answer:** Add `sample/` to `.gitignore` and untrack it (`git rm -r --cached`). It will be removed from the project.
 - **Q4** Bind Wetty to 127.0.0.1 and restrict its host SSH key? → Yes.
-  **Answer:** Yes.
+  **Answer:** Yes. Amended 2026-12-01: NPM reaches apps through the Docker bridge gateway, so bind to the gateway IP instead of 127.0.0.1 (LAN cannot reach it, NPM still can); moving apps onto NPM's network with no published ports is a TODO.md item.
 - **Q5** Put Dozzle and Home Page behind a socket proxy and make Dozzle `lanOnly`? → Yes.
   **Answer:** Yes.
 - **Q6** Bind no-login apps (scrutiny, stirling-pdf, it-tools) to 127.0.0.1 behind Authelia; drop scrutiny `privileged`? → Yes where the app still works.
-  **Answer:** Yes to 127.0.0.1 + Authelia for all three. Keep scrutiny `privileged` (per-host device list would break principle 2); record the trade-off in `docs/app-conventions.md`.
+  **Answer:** Yes to 127.0.0.1 + Authelia for all three. Keep scrutiny `privileged` (per-host device list would break principle 2); record the trade-off in `docs/app-conventions.md`. Amended 2026-12-01: NPM reaches apps through the Docker bridge gateway, so bind to the gateway IP instead of 127.0.0.1 (LAN cannot reach it, NPM still can); moving apps onto NPM's network with no published ports is a TODO.md item.
 - **Q7** Are tokens in `localStorage` an accepted trade-off? → Yes for now, given CSP; revisit with httpOnly cookies later.
   **Answer:** Yes; httpOnly cookies become a README TODO.
 - **Q8** Is the group-writable root `.env` from `start.sh:554` intended? → No; exclude `.env` from the recursive chmod.
