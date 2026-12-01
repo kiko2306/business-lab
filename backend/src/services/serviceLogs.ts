@@ -12,6 +12,8 @@ import { Request, Response } from 'express';
 import { getProjectName, isValidServiceName, resolveComposeFile } from '../config/services';
 import { getServiceStatus } from './status';
 import { resolveStreamTicketUser } from './realtime';
+import { hasCapability } from '../auth/capabilities';
+import { getUserCapabilities, getUserRoles } from './userRoles';
 import logger from '../utils/logger';
 
 // Strip ANSI CSI escapes (colors, but also cursor moves / erase-line that
@@ -49,7 +51,7 @@ interface DoneInfo {
  * EventSource can't send an Authorization header), registered before the
  * JWT gate in index.ts alongside the status stream.
  */
-export function startupLogsHandler(req: Request, res: Response): void {
+export async function startupLogsHandler(req: Request, res: Response): Promise<void> {
   const serviceName = req.params.name;
   if (!isValidServiceName(serviceName)) {
     res.status(400).json({ error: 'Invalid service name' });
@@ -57,8 +59,23 @@ export function startupLogsHandler(req: Request, res: Response): void {
   }
 
   const ticket = typeof req.query.ticket === 'string' ? req.query.ticket : null;
-  if (resolveStreamTicketUser(ticket) === null) {
+  const userId = resolveStreamTicketUser(ticket);
+  if (userId === null) {
     res.status(401).json({ error: 'Unauthorized stream access.' });
+    return;
+  }
+
+  // This route sits outside the JWT gate (ticket auth), so requireCapability
+  // can't run; same fresh-from-the-database check, same capability as Start.
+  try {
+    const [roles, grants] = await Promise.all([getUserRoles(userId), getUserCapabilities(userId)]);
+    if (!hasCapability(roles, grants, 'apps:control')) {
+      res.status(403).json({ error: 'Your role does not allow this action.', capability: 'apps:control' });
+      return;
+    }
+  } catch (error) {
+    logger.error('Startup-logs capability check failed', { error: (error as Error).message });
+    res.status(500).json({ error: 'Unable to verify permissions.' });
     return;
   }
 

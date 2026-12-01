@@ -36908,3 +36908,11 @@ Rejected: rewriting the code comments in three `theme.css` files — anchors fix
 - Callers keep their own not-installed checks, args, stdout parsing and return shapes (`null` for docuseal, boolean for samba, log lines for paperless). The paperless failure log now carries stderr when there is any, not only the error message.
 - Not touched: `recreateSambaContainer` in `sambaExec.ts` runs `up -d`, not `run`, so it stays as is.
 - Test first: `composeScript.test.ts` (6 tests) failed on the missing module, then passed. The six existing caller tests pass unchanged. Backend: 1573 tests before, 1579 after; typecheck clean.
+
+## 965. Grant rules and the startup-logs gate (audit Q9, Q13, issue #12)
+
+A holder of `users:manage` could still edit their own feature grants through `PUT /api/users/:id/capabilities`, and the roles route refused self-edits with a 400 instead of a 403. The startup-logs stream is ticket-authenticated outside the JWT gate, so any account with a valid stream ticket could read an app's container logs without `apps:control`. Creating or granting the Webmaster role was already limited to a Webmaster by `webmasterGuard` (§873); that is now pinned by tests rather than changed.
+
+Changes: both self-edit refusals return 403 with a clear message ("You cannot change your own roles." / "You cannot change your own features."). `startupLogsHandler` now looks up the ticket's user roles and grants fresh from the database and answers 403 without `apps:control`, the same check `requireCapability` does. Tests were written first and seen failing: `routes/users.gates.test.ts` (real router, mocked database and services) and `services/serviceLogs.test.ts`.
+
+The Users page needed no change. The feature grants editor lives inside the roles editor, and the page already hides Edit roles on your own row and the Webmaster-only actions from a non-Webmaster (`users-list.spec.ts`, `users-webmaster-guard.spec.ts`). Tried and rejected: moving the startup-logs check into a shared middleware, because that route has no `req.user` (ticket auth) and one inline check is shorter.

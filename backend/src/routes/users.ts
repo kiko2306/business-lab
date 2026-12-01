@@ -263,7 +263,7 @@ router.put(
     const roles = req.body.roles as Role[];
 
     if (req.user?.id === id) {
-      return res.status(400).json({ error: 'You cannot change your own roles.' });
+      return res.status(403).json({ error: 'You cannot change your own roles.' });
     }
 
     try {
@@ -326,6 +326,11 @@ router.put(
   async (req: Request, res: Response) => {
     const id = Number(req.params.id);
     const capabilities = req.body.capabilities as Capability[];
+
+    // Otherwise an admin with users:manage widens their own feature set.
+    if (req.user?.id === id) {
+      return res.status(403).json({ error: 'You cannot change your own features.' });
+    }
 
     try {
       const target = await query<{ username: string }>('SELECT username FROM users WHERE id = $1', [id]);
