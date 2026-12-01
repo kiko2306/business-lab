@@ -15,6 +15,11 @@
 # paths up to the repo root, not just their own workspace).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# One check at a time per checkout: e2e-tests.sh runs `npm ci` in the bind-mounted
+# frontend/ (which deletes node_modules first), so a check running beside it lost
+# `ng` mid-run ("ng: not found") when two agents worked in parallel. The lock lives
+# in .git so it is never committed.
+exec 9>"$ROOT/.git/checks.lock"; flock 9
 
 workspace="${1:-}"
 task="${2:-}"

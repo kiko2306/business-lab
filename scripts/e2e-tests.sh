@@ -16,6 +16,11 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# One check at a time per checkout: e2e-tests.sh runs `npm ci` in the bind-mounted
+# frontend/ (which deletes node_modules first), so a check running beside it lost
+# `ng` mid-run ("ng: not found") when two agents worked in parallel. The lock lives
+# in .git so it is never committed.
+exec 9>"$ROOT_DIR/.git/checks.lock"; flock 9
 COMPOSE_FILES=(-f "${ROOT_DIR}/docker-compose.test.yml")
 
 # Keep this tag in step with @playwright/test in e2e/package.json — the image
