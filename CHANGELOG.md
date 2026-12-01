@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.175.1] — 2026-12-01
+
+### Added
+
+- OpenAPI generator that walks the Express routes and Joi schemas (backend/src/openapi)
+
 ## [0.175.0] — 2026-12-01
 
 ### Security

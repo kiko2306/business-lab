@@ -3,6 +3,7 @@ import Joi, { ObjectSchema, ValidationError } from 'joi';
 import { CAPABILITIES, ROLES } from '../auth/capabilities';
 import { BACKUP_TARGET_KINDS } from '../utils/backupTarget';
 import { AI_FEATURES, AI_PROVIDER_IDS } from '../utils/aiSettings';
+import { tagMiddleware } from './routeTags';
 
 // At least one role, each a known name, no duplicates (plan.md §149).
 const rolesSchema = Joi.array()
@@ -312,7 +313,7 @@ function validationError(res: Response, error: ValidationError) {
 }
 
 function validate(schema: ObjectSchema, source: ValidationSource) {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return tagMiddleware((req: Request, res: Response, next: NextFunction) => {
     const payload = (req[source] as Record<string, unknown>) || {};
     const { error, value } = schema.validate(payload, validationOptions);
     if (error) {
@@ -320,7 +321,7 @@ function validate(schema: ObjectSchema, source: ValidationSource) {
     }
     (req as unknown as Record<ValidationSource, unknown>)[source] = value;
     return next();
-  };
+  }, { kind: 'validate', source, schema });
 }
 
 export const validateBody = (schema: ObjectSchema) => validate(schema, 'body');

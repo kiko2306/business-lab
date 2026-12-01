@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { Capability, hasCapability } from '../auth/capabilities';
 import { getUserCapabilities, getUserRoles } from '../services/userRoles';
+import { tagMiddleware } from './routeTags';
 
 /**
  * Route guard: 403 unless the signed-in user holds `capability` (plan.md §149,
@@ -13,7 +14,7 @@ import { getUserCapabilities, getUserRoles } from '../services/userRoles';
  * what these routes then do (spawn `docker compose`, call Cloudflare, …).
  */
 export function requireCapability(capability: Capability) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  return tagMiddleware(async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const userId = req.user?.id;
     if (!userId) {
       res.status(401).json({ error: 'Not authenticated.' });
@@ -36,5 +37,5 @@ export function requireCapability(capability: Capability) {
       console.error('Capability check failed:', (error as Error).message);
       res.status(500).json({ error: 'Unable to verify permissions.' });
     }
-  };
+  }, { kind: 'capability', capability });
 }
