@@ -9,30 +9,30 @@ paths:
 
 ## Commits go to `dev`; `dev` → `beta` → `main`
 
-All work commit to rolling `dev` — never straight to `beta` or `main`. `dev` always safe to push: every change land there once affected workspace check pass. Live-stack verify be **not** gate for `dev`. No leave finished work uncommitted; one commit per coherent change, push as it land.
+All work is committed to the rolling `dev` branch — never straight to `beta` or `main`. `dev` is always safe to push: every change lands there once the affected workspace check passes. Live-stack verification is **not** a gate for `dev`. Do not leave finished work uncommitted; make one commit per coherent change and push it as it lands.
 
-Merge `dev` into `beta` only when commit truly give user something new to test there — it touch Docker/exposure/network/backup, or finish slice now reachable end-to-end. Doc/plan-only fix, or backend-only slice nothing yet expose, stay on `dev` and wait for change that make it reachable. Judgment call each time, not fixed file-path list.
+Merge `dev` into `beta` only when a commit truly gives the user something new to test there — it touches Docker/exposure/network/backup, or it finishes a slice that is now reachable end-to-end. A doc- or plan-only fix, or a backend-only slice that nothing exposes yet, stays on `dev` and waits for the change that makes it reachable. That is a judgment call each time, not a fixed file-path list.
 
-When commit clear that bar, merge be **only** merge and push (fast-forward when can) — no rebuild, no restart, no live-stack test, no need ask permission. User pull code onto run box themself via dashboard self-update panel (Update page, track `beta`) — that trigger be theirs, not yours. Say plain when merge land, and that README listed test still need run before `main`. Say it too when you hold commit back from `beta`.
+When a commit clearly clears that bar, the merge is **only** a merge and a push (fast-forward when possible) — no rebuild, no restart, no live-stack test, and no need to ask permission. The user pulls the code onto the run box themselves via the dashboard's self-update panel (the Update page, tracking `beta`); that trigger is theirs, not yours. Say plainly when the merge lands, and that the test listed in TODO.md still needs to be run before `main`. Say it too when you hold a commit back from `beta`.
 
-`beta` → `main` happen only when user explicit ask for `beta` test and that test pass — that ask-and-pass be go-ahead, no separate confirm. Run exactly what README item describe; one fail, report it and no merge. Never test `beta` or merge to `main` on own idea.
+`beta` → `main` happens only when the user explicitly asks for a `beta` test and that test passes — that ask-and-pass is the go-ahead, with no separate confirmation. Run exactly what the TODO.md item describes; if one thing fails, report it and do not merge. Never test `beta` or merge to `main` on your own initiative.
 
-Branch off `dev` to isolate spike or throwaway experiment; merge back into `dev`, and delete branch once it serve purpose. Check `git status` before commit — repo be public, `.env` must never be in diff.
+Branch off `dev` to isolate a spike or a throwaway experiment; merge it back into `dev`, and delete the branch once it has served its purpose. Check `git status` before committing — the repo is public, and `.env` must never be in the diff.
 
 ## Batches and planning passes
 
-Work arrive as list rather than single task? Planning pass before step 2: append plan to `plan.md`, add each piece to TODO.md, then propose. Intent then survive session that get cut off, and build order stay user call.
+Does the work arrive as a list rather than a single task? Do a planning pass before step 2: append the plan to `plan.md`, add each piece to TODO.md, then propose. That way the intent survives a session that gets cut off, and the build order stays the user's call.
 
-Proposal can ask batch approval: name several independent, already-planned item, run all through step 3-5 with no stop between. Each still get own step 4 record and own step 5 commit. Save it for item truly independent (no item output feed next); stop batch moment one outcome change what later one should do.
+A proposal can ask for batch approval: name several independent, already-planned items and run them all through steps 3-5 with no stop between. Each still gets its own step 4 record and its own step 5 commit. Save that for items that are truly independent (where no item's output feeds the next); stop the batch the moment one outcome changes what a later one should do.
 
 ## TODOs live in TODO.md, and get deleted
 
-`TODO.md` be **only** place open work track — no `// TODO` comment, no second list in `plan.md`, no note in doc page.
+`TODO.md` is the **only** place open work is tracked — no `// TODO` comment, no second list in `plan.md`, no note on a doc page.
 
-Item finish: **delete it**. No tick box left behind — done work be what `plan.md` and `git log` for. Same for item that turn out wrong or no longer want; say why in commit message.
+When an item finishes: **delete it**. Do not leave a tick box behind — done work is what `plan.md` and `git log` are for. The same goes for an item that turns out wrong or is no longer wanted; say why in the commit message.
 
-New work found mid-task go in as new item, no fix in passing, unless truly part of change at hand.
+New work found mid-task goes in as a new item, with no fixing in passing, unless it is truly part of the change at hand.
 
 ## Version
 
-`VERSION` be single truth source: backend read it live from bind-mount checkout and serve at `GET /version` (plan.md §343), so version-only bump deploy as bare `git pull`, no rebuild. `package.json` version field frozen — do **not** bump them. Bump with `scripts/bump-version.sh <patch|minor> <Category> "<bullet>"`, never hand-edit the three file; review its diff before commit.
+`VERSION` is the single source of truth: the backend reads it live from the bind-mount checkout and serves it at `GET /version` (plan.md §343), so a version-only bump deploys as a bare `git pull`, with no rebuild. The `package.json` version fields are frozen — do **not** bump them. Bump with `scripts/bump-version.sh <patch|minor> <Category> "<bullet>"`, never by hand-editing those files; review its diff before committing.

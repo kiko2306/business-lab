@@ -11,23 +11,22 @@ paths:
 
 | Path | What |
 |---|---|
-| `backend/src/config/services.ts` | Service registry — allowlist of every manageable app. Add app start here. |
-| `backend/src/services/` | Business logic: compose run, exposure, backup, per-app config make. |
-| `backend/src/routes/` | Express route, thin. |
-| `frontend/src/app/` | Angular 18 standalone component, Bootstrap 5. |
-| `apps/<name>/` | One compose project per app: `docker-compose.yml`, `.env.example`, gitignored `.env` + `data/`. |
-| `docs/` | Operator doc — `ports.md`, `app-credentials.md`, `first-run.md`, `licences.md` keep current, not dream. |
-| `start.sh` | Host bootstrap: daemon config, port allocation, first run. |
-| `.claude/agents/` | `locate` and `checks`, both pinned Haiku. |
-| `plan-index.md` | Made map of `plan.md` — section title and `sed` range for each. |
+| `backend/src/config/services.ts` | The service registry — the allowlist of every manageable app. Start here when you add an app. |
+| `backend/src/services/` | The business logic: running compose, exposure, backup, and making the per-app config. |
+| `backend/src/routes/` | The Express routes, kept thin. |
+| `frontend/src/app/` | The Angular 18 standalone components, on Bootstrap 5. |
+| `apps/<name>/` | One compose project per app: `docker-compose.yml`, `.env.example`, and the gitignored `.env` and `data/`. |
+| `docs/` | The operator docs — keep `ports.md`, `app-credentials.md`, `first-run.md` and `licences.md` current, not dreamt up. |
+| `start.sh` | Host bootstrap: the daemon config, the port allocation and the first run. |
+| `plan-index.md` | The generated map of `plan.md` — the section title and the `sed` range for each section. |
 
 ## Conventions
 
-- **Tests** live beside code as `*.test.ts` (vitest, backend). Cover parse/derive logic; no test Docker itself.
-- **Comments explain why, not what.** This codebase lean on them heavy — non-obvious port pin, dependency order, workaround for upstream behaviour all get sentence say what break without it. Match that.
-- **Ports** follow `docs/ports.md`: core stack `10000`–`10099`, managed app `10100`+ alphabetical in ten. Below `10000` be on purpose and documented (NPM `80`/`443`, Pi-hole `53`, Home Assistant `8123`) — allocator only manage compose default `>= 10000`.
-- **Adding an app**: compose + `.env.example` in `apps/<name>/`, `services.ts` entry, port per scheme, rows in `docs/ports.md`, `docs/app-credentials.md` **and `docs/licences.md`** (licence check mandatory; AGPL/fair-code/source-available/non-software ToS = no go in).
-- **Exposure is automatic** (`plan.md` §331). No per-app toggle, no `PUT …/exposure`; `ensureAutoExposure()` set `enabled` from `getExposability()`. `lanOnly` and `overlayOnly` stay off tunnel.
-- **Exposed running apps get a Home Page tile** from `homepageConfig.ts`; `homepage.*` compose label (`group`, `name`, `icon`, `description`, `href`) mandatory, `hideFromHomePage: true` for support-only app.
-- **Dependencies** in `services.ts`: `dependsOn` = cannot boot without (block start); `requires` = need for its job (warn only). Never declare `nginx-proxy-manager`.
-- Full rules for the last four: `docs/app-conventions.md`.
+- **Tests** live beside the code as `*.test.ts` (vitest, backend). They cover parse/derive logic; there is no test for Docker itself.
+- **Comments explain why, not what.** This codebase leans on them heavily — a non-obvious port pin, a dependency order, and a workaround for upstream behaviour all get a sentence saying what breaks without them. Match that.
+- **Ports** follow `docs/ports.md`: the core stack uses `10000`–`10099`, and managed apps use `10100`+ alphabetically in tens. Anything below `10000` is deliberate and documented (NPM `80`/`443`, Pi-hole `53`, Home Assistant `8123`) — the allocator only manages compose defaults of `>= 10000`.
+- **Adding an app**: a compose file + `.env.example` in `apps/<name>/`, an entry in `services.ts`, a port per the scheme, and rows in `docs/ports.md`, `docs/app-credentials.md` **and `docs/licences.md`** (the licence check is mandatory; AGPL/fair-code/source-available/non-software ToS means it does not go in).
+- **Exposure is automatic** (`plan.md` §331). There is no per-app toggle and no `PUT …/exposure`; `ensureAutoExposure()` sets `enabled` from `getExposability()`. `lanOnly` and `overlayOnly` stay off the tunnel.
+- **Exposed running apps get a Home Page tile** from `homepageConfig.ts`; the `homepage.*` compose label (`group`, `name`, `icon`, `description`, `href`) is mandatory, and `hideFromHomePage: true` for a support-only app.
+- **Dependencies** in `services.ts`: `dependsOn` = cannot boot without it (blocks the start); `requires` = needed for its job (warns only). Never declare `nginx-proxy-manager`.
+- The full rules for the last four: `docs/app-conventions.md`.

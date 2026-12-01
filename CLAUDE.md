@@ -1,82 +1,72 @@
 # Homelab Management
 
-Angular dashboard + Node/Express (TypeScript) API + Postgres, all in Docker. Start, stop, configure, show ~36 self-host app live under `apps/`. Host run Docker. Dashboard drive it.
+An Angular dashboard, a Node/Express (TypeScript) API and Postgres, all in Docker. The dashboard starts, stops, configures and shows the ~36 self-hosted apps that live under `apps/`. The host runs Docker; the dashboard drives it.
 
 ## Non-negotiable principles
 
-From `plan.md` §0. Bind every change. Design no meet them? No ship until can.
+From `plan.md` §0. They bind every change: if a design cannot meet them, it does not ship until it can.
 
-1. **No router changes.** No port forward, no static WAN IP/DDNS, no firewall rule. All ingress be Cloudflare Tunnel, or overlay VPN for peer.
-2. **No console configuration.** Only command human run on host be `./start.sh`. Everything else — credential, exposure, per-app config, secret — go in through dashboard UI. No hand-edit YAML/env/conf, no `docker exec`, no `cscli` step in runbook.
-3. **Automate everything automatable.** System have enough info to derive or make setting? Must do it, no user step. Ask only for what truly cannot get (e.g. third-party API token) — and then in UI, once.
+1. **No router changes.** No port forwards, no static WAN IP or DDNS, no firewall rules. All ingress goes through Cloudflare Tunnel, or the overlay VPN for peers.
+2. **No console configuration.** The only command a human runs on the host is `./start.sh`. Everything else (credentials, exposure, per-app config, secrets) goes in through the dashboard UI. No hand-edited YAML, env or conf files, no `docker exec`, no `cscli` steps in a runbook.
+3. **Automate everything automatable.** If the system has enough information to derive or create a setting, it must do so without a user step. Ask only for what it truly cannot get (for example a third-party API token), and then in the UI, once.
 
-Fix thing by hand on live host be diagnostic, never fix: it vanish on next fresh clone, because `apps/*/data/` be gitignored. Once work by hand, delete it, make code do it, then prove code path.
+Fixing something by hand on a live host is a diagnostic, never a fix: it vanishes on the next fresh clone, because `apps/*/data/` is gitignored. Once it works by hand, undo it, make the code do it, then prove the code path.
 
-## `tx-home-utils.com` be no-guarantees dev/test box
+## `tx-home-utils.com` is a no-guarantees dev/test box
 
-No uptime guarantee, no data-durability guarantee. Service down: fine. Data vanish: fine. It exist to prove code path against real stack. No build feature, test or doc that assume state there survive, or that service stay up.
+There is no uptime guarantee and no data-durability guarantee: a service being down is fine, data vanishing is fine. The box exists to prove code paths against the real stack. Never build a feature, test or doc that assumes state there survives or that a service stays up.
 
-Internet-exposed be **not** what make it dev/test. Production / per-client deployment be also internet-exposed, same Cloudflare Tunnel + NPM model, but **separate deployment** with own domain and credential — there uptime and client data do matter. Difference be promise, not exposure.
+Being internet-exposed is **not** what makes it dev/test. Production (per-client) deployments are also internet-exposed with the same Cloudflare Tunnel + NPM model, but they are **separate deployments** with their own domain and credentials, and there uptime and client data do matter. The difference is the promise, not the exposure.
 
 ## plan.md is the project's memory
 
-`plan.md` be spec **and** session log. Numbered section; new work append as new `## NN. ...` section. Record what tried and rejected, not just what land (§75.7) — that half be what keep section worth read later.
+`plan.md` is both the spec and the session log. New work is appended as a new numbered `## NN. ...` section, written in plain prose. Record what was tried and rejected, not only what landed (§75.7): that half is what keeps a section worth reading later.
 
-Read **one section at time, never whole**: `./scripts/plan-section.sh <N>` (or `<first> <last>` for run). It find section from `plan.md` own heading, so look up §649 no mean load all 78 KB of `plan-index.md` for one `sed` range. `grep -n` that index when section number unknown; never `Read` it whole. Re-run `./scripts/plan-index.sh` after append or squash.
+Read **one section at a time, never the whole file**: `./scripts/plan-section.sh <N>` (or `<first> <last>` for a run). Find an unknown section number with `grep -n` on `plan-index.md`; never read that index whole either. Re-run `./scripts/plan-index.sh` after appending.
 
 ## Commands
 
-**No Node on this host** — everything run in container: `./scripts/check.sh <backend|frontend> <test|typecheck|build>` (finds repo root itself). Run the affected workspace check before say change done; run `scripts/e2e-tests.sh` when change touch auth, shell/nav, Users page or 2FA flow. Details (test image, smoke tests, CI): `.claude/rules/commands.md`, loaded when you work in `scripts/`, `backend/`, `frontend/` or `.github/`.
+**There is no Node on this host**; everything runs in containers: `./scripts/check.sh <backend|frontend> <test|typecheck|build>` (it finds the repo root itself). Run the affected workspace's check before calling a change done, and run `scripts/e2e-tests.sh` when a change touches auth, the shell or nav, the Users page or the 2FA flow. Details (test image, smoke tests, CI) are in `.claude/rules/commands.md`, loaded when you work in `scripts/`, `backend/`, `frontend/` or `.github/`.
 
 ## Session cost
 
-Global `cost.md` applies. Project specifics:
-
-- **Delegate wide work.** `locate` agent (pinned Haiku) for "where is X / what calls Y"; `checks` agent (pinned Haiku) to run `scripts/check.sh` — green run come back three line instead of thousand. Both in `.claude/agents/`.
-- **No `cd <repo> &&` prefix.** Shell already start in repo root, and permission rule match command string from start, so that prefix turn an allowed `grep` into fresh prompt. Use plain command, or absolute path as argument.
-- **Read narrowly.** `plan-section.sh` for plan.md. SessionStart hook already list open item — no re-read TODO.md to find them.
+The global routing rules apply: lookups and check runs go to the cheaper panes or agents, not inline fan-out. Read narrowly: `plan-section.sh` for `plan.md`; the SessionStart hook already lists the open items, so do not re-read `TODO.md` to find them. Project-specific measurements are in `docs/session-habits.md`.
 
 ## Commits go to `dev`; `dev` → `beta` → `main`
 
-All work commit to rolling `dev` — never straight to `beta` or `main`. One commit per coherent change, push as it land, once the affected workspace check pass. Merge `dev` into `beta` only when the commit give user something new to test there. `beta` → `main` only when user explicit ask. Repo be public: check `git status` before commit, `.env` must never be in diff. Full rules: `.claude/rules/workflow-details.md`, loaded when you touch README, plan.md or `VERSION`.
+All work is committed to the rolling `dev` branch, never straight to `beta` or `main`. Make one commit per coherent change and push it as it lands, once the affected workspace check passes. Merge `dev` into `beta` only when a commit gives the user something new to test there; `beta` → `main` only when the user explicitly asks. The repo is public: check `git status` before every commit, and a `.env` file must never be in a diff. Commit messages follow the global `git.md` (Conventional Commits, subject under 72 characters). Full rules are in `.claude/rules/workflow-details.md`, loaded when you touch README, TODO.md, plan.md or `VERSION`.
 
 ## The working loop
 
-1. **Take open item from SessionStart hook list.** It print agent-actionable item already, plus count of host-verify queue. Read item full text — deliberately long, "what to check and how" be point — only for one being pick up. Host-verify item be user's to run; no propose them.
-2. **Propose.** Name task you would do next, or short list to choose from. No pick one and start.
-3. **Implement, test first**: write test that describe change, run it, watch it fail for right reason, then write code and run it green. Behaviour cannot exercise in container (host file ownership, live Authelia/NPM, Windows agent)? Say so before code, and either pull logic out so it can test or name README beta-test that carry proof. Compose-only or doc-only change have no unit-test surface; its README beta item be test.
-4. **Update `plan.md` and `README.md`.** New numbered section say what done and why; finished item **deleted** from README; re-run `./scripts/plan-index.sh`. Scale section to work — real hunt get full story with what tried and rejected; mechanical item get few line. Pad trivial item to look like hunt be exactly cost this rule avoid. Change touch Docker/exposure/network/backup? Add README item naming what must test on `beta` and how.
-5. **Commit and push to `dev`** once affected check pass, then apply branch rule above.
-6. **Back to step 1** — unless item be part of pre-approved batch, then take next in batch with no re-propose.
+1. **Take an open item from the SessionStart hook list.** It already prints the agent-actionable items plus the size of the host-verify queue. Read an item's full text (deliberately long, because "what to check and how" is the point) only for the one being picked up. Host-verify items are the user's to run; do not propose them.
+2. **Propose.** Name the task you would do next, or a short list to choose from. Do not pick one and start.
+3. **Implement, test first.** Write a test that describes the change, run it and watch it fail for the right reason, then write the code and run it green. If the behaviour cannot be exercised in a container (host file ownership, live Authelia or NPM, the Windows agent), say so before coding, and either pull the logic out so it can be tested or name the `TODO.md` beta item that carries the proof. Compose-only and doc-only changes have no unit-test surface; their beta item is the test.
+4. **Update `plan.md` and `TODO.md`.** A new numbered section says what was done and why; the finished item is **deleted** from `TODO.md`; re-run `./scripts/plan-index.sh`. Scale the section to the work: a real hunt gets the full story with what was tried and rejected, a mechanical item gets a few lines. If the change touches Docker, exposure, network or backup, add a `TODO.md` item naming what must be tested on `beta` and how.
+5. **Commit and push to `dev`** once the affected check passes, then apply the branch rule above.
+6. **Back to step 1**, unless the item is part of a pre-approved batch; then take the next item in the batch without proposing again.
 
-## TODOs live in TODO.md, and get deleted
+## TODOs live in TODO.md and get deleted
 
-`TODO.md` be **only** place open work track. Item finish: **delete it**. New work found mid-task go in as new item, no fix in passing. Details: `.claude/rules/workflow-details.md`.
+`TODO.md` is the **only** place open work is tracked. When an item is finished, **delete it**. New work found mid-task goes in as a new item rather than being fixed in passing. Details: `.claude/rules/workflow-details.md`.
 
 ## Layout and conventions
 
-Service registry `backend/src/config/services.ts`; business logic `backend/src/services/`; thin routes `backend/src/routes/`; Angular 18 standalone `frontend/src/app/`; one compose project per app in `apps/<name>/`; operator docs in `docs/`. Tests beside code (`*.test.ts`, vitest). Comments explain why. Adding an app, ports scheme, exposure and dependency rules: `.claude/rules/layout-conventions.md`, loaded when you work in `backend/src`, `frontend/src`, `apps/` or `docs/`.
+Service registry `backend/src/config/services.ts`; business logic `backend/src/services/`; thin routes `backend/src/routes/`; Angular 18 standalone components in `frontend/src/app/`; one compose project per app in `apps/<name>/`; operator docs in `docs/`; terms in `GLOSSARY.md`; decisions in `docs/adr/`. Tests live beside the code (`*.test.ts`, vitest). Comments explain why. Adding an app, the port scheme, and the exposure and dependency rules are in `.claude/rules/layout-conventions.md`, loaded when you work in `backend/src`, `frontend/src`, `apps/` or `docs/`.
 
 ## Never
 
-- Commit any `.env`, secret, token or password. Repo be **public** (`kiko2306/business-lab`). `.env.example` template only.
-- `docker compose down` **at repo root** — it tear down run dashboard (frontend, backend, database, socket proxy). Restart individual service instead. `docker compose down` on *managed app* own project be fine — it how app get stopped, and how removed app leftover get cleaned (`removedAppCleanup.ts`).
-- Edit app compose file from backend code. Backend make `.env` file (`appEnv.ts`) and managed config file; compose file be read-only to it.
-- Claim something work because it type-check. This project history full of thing that pass CI and fail on host — verify against real stack when change touch Docker, exposure, network or backup.
-- Assume data on `tx-home-utils.com` safe or service there stay up. Production be separate, per-client deployment.
+- Commit any `.env` file, secret, token or password. The repo is **public** (`kiko2306/business-lab`); only `.env.example` templates are committed.
+- Run `docker compose down` **at the repo root**: it tears down the running dashboard (frontend, backend, database, socket proxy). Restart the individual service instead. `docker compose down` on a *managed app's* own project is fine: that is how an app is stopped, and how a removed app's leftovers are cleaned up.
+- Edit an app's compose file from backend code. The backend writes `.env` files and managed config files; compose files are read-only to it.
+- Claim something works because it type-checks. This project's history is full of things that passed CI and failed on the host: verify against the real stack when a change touches Docker, exposure, network or backup.
+- Assume data on `tx-home-utils.com` is safe or that services there stay up.
 
-SessionStart hook print the enforced guard each session — those refusal be rule work, so find another way rather than route around.
+The SessionStart hook prints the enforced guards each session. Those refusals are the rules working, so find another way rather than routing around them.
 
-Version bump: `VERSION` be single truth source; bump only with `scripts/bump-version.sh` (never hand-edit, never bump `package.json` version). Details: `.claude/rules/workflow-details.md`.
+Version bumps: `VERSION` is the single source of truth. Bump only with `scripts/bump-version.sh`; never hand-edit it, and never bump a `package.json` version. Details: `.claude/rules/workflow-details.md`.
 
 ## Agent skills
 
-- **Issue tracker** — GitHub Issues (`kiko2306/business-lab`) via `gh`, for mattpocock skill only. TODO.md stay tracker for this repo own loop. `docs/agents/issue-tracker.md`.
-- **Triage labels** — default five-label vocabulary. `docs/agents/triage-labels.md`.
-- **Domain docs** — single-context. `docs/agents/domain.md`.
-
-## Conventions that replace the old caveman rules
-
-- **Commits:** Conventional Commits, subject max 50 chars, lowercase, no trailing period (e.g. `feat(api): add post route`). Global `git.md` applies.
-- **plan.md:** keep entries short, no fluff; state in brackets: `[x] done`, `[-] active`, `[ ] todo`.
-- **Chat:** short fragments (global `caveman-voice.md`).
+- **Issue tracker:** GitHub Issues (`kiko2306/business-lab`) via `gh`, used by the mattpocock skills only; `TODO.md` stays the tracker for this repo's own loop. See `docs/agents/issue-tracker.md`.
+- **Triage labels:** the default five-label vocabulary. See `docs/agents/triage-labels.md`.
+- **Domain docs:** single context. See `docs/agents/domain.md`.

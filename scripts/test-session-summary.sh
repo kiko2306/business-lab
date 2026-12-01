@@ -48,8 +48,8 @@ queued=$(grep -oE 'Host-verify queue: [0-9]+' <<<"$out" | grep -oE '[0-9]+' || e
 # by accretion. 14 KB leaves room for a real new rule and still fails a section that
 # restates one already written down (plan.md §909).
 claude_size=$(wc -c <CLAUDE.md)
-[ "$claude_size" -le 14000 ] ||
-  { echo "FAIL: CLAUDE.md $claude_size bytes > 14000 — fold a duplicate section or move detail to docs/"; fail=1; }
+[ "$claude_size" -le 10000 ] ||
+  { echo "FAIL: CLAUDE.md $claude_size bytes > 10000 — fold a duplicate section or move detail to docs/"; fail=1; }
 
 [ "$fail" = 0 ] && echo "ok: hook $size bytes, $n listed, $queued queued, CLAUDE.md $claude_size bytes"
 exit "$fail"
