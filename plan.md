@@ -36916,3 +36916,11 @@ A holder of `users:manage` could still edit their own feature grants through `PU
 Changes: both self-edit refusals return 403 with a clear message ("You cannot change your own roles." / "You cannot change your own features."). `startupLogsHandler` now looks up the ticket's user roles and grants fresh from the database and answers 403 without `apps:control`, the same check `requireCapability` does. Tests were written first and seen failing: `routes/users.gates.test.ts` (real router, mocked database and services) and `services/serviceLogs.test.ts`.
 
 The Users page needed no change. The feature grants editor lives inside the roles editor, and the page already hides Edit roles on your own row and the Webmaster-only actions from a non-Webmaster (`users-list.spec.ts`, `users-webmaster-guard.spec.ts`). Tried and rejected: moving the startup-logs check into a shared middleware, because that route has no `req.user` (ticket auth) and one inline check is shorter.
+
+## 966. First-run setup creates exactly one Webmaster
+
+Issue #18 (audit Q14). The setup-mode middleware counted users and the route inserted later, with no lock, so two simultaneous first-run requests could both pass and create two Webmasters. The route now re-checks inside a transaction serialised by `pg_advisory_xact_lock`; the loser waits, sees the committed user and gets 403. The Webmaster role row is inserted in the same transaction, so a user never exists without its role. The middleware stays as the cheap early 403. Test first: `auth.setup.test.ts` (parallel calls give one 201 and one 403; single setup still works) failed, then passed. Backend 1592 tests, typecheck and E2E pass.
+
+## 967. Content gets a Home tile
+
+Issue #23 (audit Q20). Content (`/content`) had a route and nav entry but no Home tile. It now has one, gated on `settings:manage` like the route, with en and pt-pt strings. Content and Audit logs became wide tiles so the bento grid still divides into full rows of three (an existing spec caught the uneven row). Frontend 617 tests pass.

@@ -18,7 +18,7 @@ import { schemas, validateBody, validateParams } from '../middleware/validation'
 import { writeAuditLog } from '../utils/audit';
 import { claimRefreshToken } from '../services/refreshRotation';
 import { effectiveCapabilities } from '../auth/capabilities';
-import { getUserCapabilities, getUserRoles, setUserRoles } from '../services/userRoles';
+import { getUserCapabilities, getUserRoles } from '../services/userRoles';
 import { acceptInvitation, verifyInvitation } from '../services/userInvitations';
 import { syncAutheliaUsersSafe } from '../services/autheliaSync';
 import { clearPendingNoSsoFanout, getPendingNoSsoFanoutApps, getUserAppAccess } from '../services/userAppAccess';
@@ -223,21 +223,44 @@ router.post(
 // ---------------------------------------------------------------------------
 // POST /api/auth/setup — create the first admin user
 // ---------------------------------------------------------------------------
+const SETUP_LOCK_KEY = 7_340_018_001;
+
 router.post('/setup', authLimiter, setupModeMiddleware(true), validateBody(schemas.authSetup), async (req: Request, res: Response) => {
   const { username, email, password } = req.body;
 
   try {
     const passwordHash = await hashPassword(password);
-    const result = await query<UserRow>(
-      `INSERT INTO users (username, email, password_hash, is_setup_complete)
-       VALUES ($1, $2, $3, TRUE)
-       RETURNING id, username`,
-      [username.trim(), normaliseEmail(email), passwordHash]
-    );
-    const user = result.rows[0];
 
-    // The first account is the webmaster — every capability, always (§152).
-    await setUserRoles(user.id, ['webmaster']);
+    // The middleware's count and this insert are separate statements, so two
+    // simultaneous requests could both pass it. Re-check inside a transaction
+    // serialised by an advisory lock (audit Q14): the loser waits, then sees
+    // the winner's committed user and gets the 403. The lock key is an
+    // arbitrary constant unique to first-run setup.
+    const user = await withTransaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock($1)', [SETUP_LOCK_KEY]);
+      const existing = await client.query<{ cnt: string }>(
+        'SELECT COUNT(*) AS cnt FROM users WHERE is_setup_complete = TRUE'
+      );
+      if (parseInt(existing.rows[0].cnt, 10) > 0) return null;
+
+      const inserted = await client.query<UserRow>(
+        `INSERT INTO users (username, email, password_hash, is_setup_complete)
+         VALUES ($1, $2, $3, TRUE)
+         RETURNING id, username`,
+        [username.trim(), normaliseEmail(email), passwordHash]
+      );
+      const created = inserted.rows[0];
+      // The first account is the webmaster — every capability, always (§152).
+      // Same transaction, so a user never exists without its role.
+      await client.query('INSERT INTO user_roles (user_id, role) VALUES ($1, $2)', [
+        created.id,
+        'webmaster',
+      ]);
+      return created;
+    });
+    if (!user) {
+      return res.status(403).json({ error: 'Setup is already complete' });
+    }
 
     // The webmaster now has an email + password hash, so it's a valid Authelia
     // user — push it into users_database.yml so SSO works without a second

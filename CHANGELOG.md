@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.37] — 2026-12-01
+
+### Security
+
+- First-run setup can no longer create two Webmasters at once
+
 ## [0.173.36] — 2026-12-01
 
 ### Security
