@@ -146,6 +146,8 @@ export const SERVICES: Record<string, ServiceDefinition> = {
     // be reachable without the forward-auth gate. Authelia itself has to be
     // up for that gate to work at all.
     dependsOn: ['authelia'],
+    // No login of its own besides the gate: keep the port off the LAN.
+    hostGatewayBind: true,
   },
   'itflow': {
     backup: { engine: 'mariadb', service: 'itflow-db' },

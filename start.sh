@@ -855,13 +855,20 @@ if [ -d apps/wetty ]; then
     # the private half — that stays in apps/wetty/data/keys (gitignored).
     WETTY_USER="$TARGET_USER"
     WETTY_HOME="$(getent passwd "$WETTY_USER" 2>/dev/null | cut -d: -f6)"
-    if [ -n "$WETTY_HOME" ] && [ -d "$WETTY_HOME" ]; then
+    if [ "$WETTY_USER" = "root" ]; then
+      warn "start.sh runs as root with no sudo user — skipping the web terminal key (it must not open a root shell)"
+    elif [ -n "$WETTY_HOME" ] && [ -d "$WETTY_HOME" ]; then
       AUTHKEYS="$WETTY_HOME/.ssh/authorized_keys"
       mkdir -p "$WETTY_HOME/.ssh"
       touch "$AUTHKEYS"
-      if ! grep -qF "$(cat "${WETTY_KEY}.pub")" "$AUTHKEYS" 2>/dev/null; then
-        cat "${WETTY_KEY}.pub" >> "$AUTHKEYS"
+      # Restricted line (from= bridge subnets, no forwarding); replaces any
+      # older unrestricted line for the same key.
+      # shellcheck source=scripts/lib/wetty-key.sh
+      . "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/wetty-key.sh"
+      if wetty_install_key "${WETTY_KEY}.pub" "$AUTHKEYS" "$WETTY_USER"; then
         log "Installed the web terminal's public key for ${WETTY_USER}"
+      else
+        warn "couldn't install the web terminal's public key for ${WETTY_USER}"
       fi
       # sshd silently ignores authorized_keys with loose permissions.
       chmod 700 "$WETTY_HOME/.ssh"; chmod 600 "$AUTHKEYS"

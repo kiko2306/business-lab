@@ -1,5 +1,5 @@
 
-# Last checked for a newer image: 2026-09-29 - bump this date (even with
+# Last checked for a newer image: 2026-12-01 - bump this date (even with
 # no other change) to force a re-pull on every machine that pulls this
 # commit; self-update only recreates an app whose apps/<name>/** changed
 # since its last deploy, so this is what moves a `latest`-tagged image
@@ -29,7 +29,9 @@ services:
     image: wettyoss/wetty:latest
     restart: unless-stopped
     ports:
-      - "${WETTY_PORT:-10410}:3000"
+      # Bound to the bridge gateway: NPM reaches it there, the LAN cannot, so
+      # Authelia stays the only way in to this root-capable shell (issue #14).
+      - "${HOST_GATEWAY_IP:-0.0.0.0}:${WETTY_PORT:-10410}:3000"
     command:
       - --ssh-host=${WETTY_SSH_HOST:-host.docker.internal}
       - --ssh-port=${WETTY_SSH_PORT:-22}

@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.44] — 2026-12-01
+
+### Security
+
+- The web terminal is reachable only through Authelia, and its host key is restricted
+
 ## [0.173.43] — 2026-12-01
 
 ### Security

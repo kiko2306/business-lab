@@ -473,6 +473,7 @@ describe('saveServiceEnv — HOST_GATEWAY_IP for no-login apps', () => {
     { name: 'scrutiny', portKey: 'SCRUTINY_PORT', port: '10480' },
     { name: 'stirling-pdf', portKey: 'STIRLING_PDF_PORT', port: '10360' },
     { name: 'it-tools', portKey: 'IT_TOOLS_PORT', port: '10490' },
+    { name: 'wetty', portKey: 'WETTY_PORT', port: '10410' },
   ];
 
   beforeEach(() => {
@@ -522,6 +523,7 @@ describe('compose files of the no-login apps', () => {
     ['scrutiny', 'SCRUTINY_PORT'],
     ['stirling-pdf', 'STIRLING_PDF_PORT'],
     ['it-tools', 'IT_TOOLS_PORT'],
+    ['wetty', 'WETTY_PORT'],
   ]) {
     it(`${name} binds its published port to \${HOST_GATEWAY_IP:-0.0.0.0}`, () => {
       const text = fs.readFileSync(path.join(repoRoot, 'apps', name, 'docker-compose.yml'), 'utf8');

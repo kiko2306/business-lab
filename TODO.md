@@ -827,3 +827,9 @@ before anything is built.
       Then, from another machine on the LAN, open `http://<host LAN IP>:<port>`
       for each (ports in `docs/ports.md`); it must no longer answer. Also
       confirm scrutiny still shows disk health.
+- [ ] **Beta-test Wetty behind the bridge gateway with a restricted key (audit Q4, issue #14)**
+      On beta re-run nothing by hand. After the update, confirm
+      `http://<host LAN IP>:<wetty port>` from another LAN machine no longer
+      answers, the terminal still works through its NPM+Authelia URL, and the
+      Wetty line in the host user's authorized_keys starts with `from=` and
+      the `no-*` options.
