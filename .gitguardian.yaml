@@ -1,0 +1,9 @@
+# GitGuardian scans every push to this public repo. Unit and E2E test files
+# hold made-up logins (mocked password checks, seeded test users), which its
+# generic "Username Password" detector reported as an incident on 2026-12-01
+# (commit dc4f51f). gitleaks still scans these files in the pre-commit hook.
+version: 2
+secret:
+  ignored_paths:
+    - "**/*.test.ts"
+    - "**/*.spec.ts"
