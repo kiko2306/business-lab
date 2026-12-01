@@ -551,7 +551,11 @@ if [ -S /var/run/docker.sock ]; then
   # live and had to be fixed by hand on tx-home-utils.com (plan.md §294)
   # before this line existed. setgid makes every *new* file/dir under here
   # inherit DOCKER_GID automatically, regardless of who creates it.
-  if { chgrp -R "$DOCKER_GID" . && chmod -R g+rwX . && find . -type d -exec chmod g+s {} +; } 2>/dev/null; then
+  # shellcheck source=scripts/lib/host-perms.sh
+  . ./scripts/lib/host-perms.sh
+  # Also narrows every .env file to 660 (group-writable for the backend, closed
+  # to others); the blanket g+rwX alone would leave them world-readable.
+  if hostperms_fix_repo_perms "$(pwd)" "$DOCKER_GID"; then
     log "Set repo checkout group ownership to gid $DOCKER_GID so the dashboard can self-update"
   else
     echo "warning: couldn't chgrp/chmod the repo checkout to gid ${DOCKER_GID} — the self-update panel will fail until you run:" >&2

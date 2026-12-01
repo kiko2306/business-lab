@@ -179,6 +179,27 @@ elif ! grep -q 'default-address-pools' "$DOCKER_DAEMON_JSON"; then
   warn "$DOCKER_DAEMON_JSON exists without 'default-address-pools' — add one (see the block setup_server.sh would write) or new app networks will eventually fail with 'all predefined address pools have been fully subnetted'"
 fi
 
+# Rotate container logs (issue #17, audit Q37): Docker's default json-file
+# driver never rotates, so a chatty container fills the disk. The log-opts
+# apply only to containers created after the restart below; existing ones keep
+# their old driver config until they are recreated. Merged for both a new and
+# an existing daemon.json; Docker restarts only when the file actually changed.
+# shellcheck source=scripts/lib/host-perms.sh
+. "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/host-perms.sh"
+logopts_rc=0
+hostperms_set_docker_log_opts "$DOCKER_DAEMON_JSON" || logopts_rc=$?
+if [ "$logopts_rc" -eq 0 ]; then
+  log "Set Docker log rotation (json-file, 10m x 3) in $DOCKER_DAEMON_JSON"
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl restart docker >/dev/null 2>&1 && log "restarted docker to apply the log-rotation change" \
+      || warn "couldn't restart docker — restart it manually to apply the log options in $DOCKER_DAEMON_JSON"
+  else
+    warn "restart the Docker daemon to apply the log options in $DOCKER_DAEMON_JSON"
+  fi
+elif [ "$logopts_rc" -ne 3 ]; then
+  warn "couldn't merge log rotation into $DOCKER_DAEMON_JSON (is it valid JSON?) — container logs will grow without limit"
+fi
+
 # --- Optional: grow the volume group onto another disk -----------------------
 # Ubuntu's installer sizes the volume group to the disk it installs on, so a
 # second disk added later is invisible to the running system until something

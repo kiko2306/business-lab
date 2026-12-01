@@ -833,3 +833,8 @@ before anything is built.
       answers, the terminal still works through its NPM+Authelia URL, and the
       Wetty line in the host user's authorized_keys starts with `from=` and
       the `no-*` options.
+- [ ] **Beta-test dotenv permissions and Docker log rotation (audit Q8, Q37, issue #17)**
+      After the update and re-running setup on beta, confirm the root and app
+      dotenv files show mode 660 (`stat -c %a`), Docker's daemon.json has
+      log-opts of 10m x 3, a newly recreated container shows max-size in
+      `docker inspect`, and the dashboard can still save an app's config.
