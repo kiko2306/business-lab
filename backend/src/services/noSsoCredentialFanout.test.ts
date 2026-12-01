@@ -76,13 +76,28 @@ describe('fanOutNoSsoCredentials', () => {
 
   it('does not throw when a provisioner rejects, and still processes the rest', async () => {
     mockedProvision.mockRejectedValueOnce(new Error('boom'));
-    await expect(fanOutNoSsoCredentials(['docuseal', 'docuseal'], input)).resolves.toBeUndefined();
+    await expect(fanOutNoSsoCredentials(['docuseal', 'docuseal'], input)).resolves.toEqual(['docuseal']);
     expect(mockedProvision).toHaveBeenCalledTimes(2);
   });
 
   it('does not throw on an already-exists outcome (logged as a warning, not an error)', async () => {
     mockedProvision.mockResolvedValue('already-exists');
-    await expect(fanOutNoSsoCredentials(['docuseal'], input)).resolves.toBeUndefined();
+    await expect(fanOutNoSsoCredentials(['docuseal'], input)).resolves.toEqual([]);
+  });
+
+  // Audit Q11: the caller keeps the pending marker for these apps.
+  it('returns only the apps whose provisioner threw', async () => {
+    mockedProvisionItflow.mockRejectedValueOnce(new Error('boom'));
+    await expect(fanOutNoSsoCredentials(['nocodb', 'itflow'], input)).resolves.toEqual(['itflow']);
+    expect(mockedProvisionNocodb).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns an empty list when every provisioner succeeds', async () => {
+    await expect(fanOutNoSsoCredentials(['nocodb', 'itflow'], input)).resolves.toEqual([]);
+  });
+
+  it('does not report an app with no provisioner as failed', async () => {
+    await expect(fanOutNoSsoCredentials(['vaultwarden'], input)).resolves.toEqual([]);
   });
 });
 
