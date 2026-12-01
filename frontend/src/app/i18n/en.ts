@@ -581,6 +581,11 @@ export const en: Record<string, string> = {
   'recovery.errors.enable': 'Unable to enable recovery mode.',
   'recovery.errors.disable': 'Unable to disable recovery mode.',
   'recovery.errors.resetPassword': 'Unable to reset password.',
+  'recovery.errors.usernameRequired': 'Enter a username.',
+  'recovery.errors.passwordLength': 'The password must be 8 to 128 characters.',
+  'recovery.confirm.title': 'Reset the password?',
+  'recovery.confirm.message': "The named administrator's password will be replaced. The old password stops working.",
+  'recovery.confirm.button': 'Reset',
 
   'setup.kicker': 'Initial setup',
   'setup.title': 'Create the first administrator',

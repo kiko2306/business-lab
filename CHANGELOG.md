@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.49] — 2026-12-01
+
+### Changed
+
+- The recovery page checks its input and asks before resetting a password
+
 ## [0.173.48] — 2026-12-01
 
 ### Security

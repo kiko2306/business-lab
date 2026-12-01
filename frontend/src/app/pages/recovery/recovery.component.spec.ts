@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
+import { ConfirmService } from '../../core/confirm.service';
 import { OperationsService } from '../../core/operations.service';
 import { ToastService } from '../../core/toast.service';
 import { RecoveryComponent } from './recovery.component';
@@ -11,6 +12,7 @@ import { RecoveryComponent } from './recovery.component';
 describe('RecoveryComponent', () => {
   let fixture: ComponentFixture<RecoveryComponent>;
   let operations: jasmine.SpyObj<OperationsService>;
+  let confirm: jasmine.SpyObj<ConfirmService>;
   const host = () => fixture.nativeElement as HTMLElement;
 
   function mount(status: { enabled: boolean; available: boolean }): void {
@@ -20,10 +22,12 @@ describe('RecoveryComponent', () => {
 
   beforeEach(async () => {
     operations = jasmine.createSpyObj('OperationsService', ['getRecoveryStatus', 'enableRecoveryMode', 'disableRecoveryMode', 'resetAdminPassword']);
+    confirm = jasmine.createSpyObj('ConfirmService', ['ask']);
     await TestBed.configureTestingModule({
       imports: [RecoveryComponent],
       providers: [
         { provide: OperationsService, useValue: operations },
+        { provide: ConfirmService, useValue: confirm },
         { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success', 'error']) },
         provideRouter([]),
       ],
@@ -88,5 +92,81 @@ describe('RecoveryComponent', () => {
     mount({ enabled: false, available: true });
 
     expect(host().querySelector('a[href="/home"]')?.textContent).toContain('Back to menu');
+  });
+
+  describe('resetting the admin password', () => {
+    const submitButton = () => host().querySelector('button.btn-danger') as HTMLButtonElement;
+
+    // Typed values go through the component fields, as ngModel would set them.
+    function fill(username: string, password: string): void {
+      fixture.componentInstance['username'] = username;
+      fixture.componentInstance['password'] = password;
+      fixture.detectChanges();
+    }
+
+    beforeEach(() => {
+      mount({ enabled: true, available: true });
+      confirm.ask.and.resolveTo(true);
+      operations.resetAdminPassword.and.returnValue(of({ message: 'Password reset' }));
+    });
+
+    it('rejects a password under 8 characters: no confirm, no API call, an error shown', async () => {
+      fill('admin', 'short');
+      submitButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(confirm.ask).not.toHaveBeenCalled();
+      expect(operations.resetAdminPassword).not.toHaveBeenCalled();
+      expect(host().querySelector('[role="alert"]')?.textContent?.trim()).toBeTruthy();
+    });
+
+    it('rejects an empty username: no API call, an error shown', async () => {
+      fill('', 'longenough1');
+      submitButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(operations.resetAdminPassword).not.toHaveBeenCalled();
+      expect(host().querySelector('[role="alert"]')?.textContent?.trim()).toBeTruthy();
+    });
+
+    it('sends one request when the button is clicked twice while the first is in flight', async () => {
+      const pending = new Subject<{ message: string }>();
+      operations.resetAdminPassword.and.returnValue(pending.asObservable());
+      fill('admin', 'longenough1');
+
+      // Two clicks before the first request settles: the guard must hold synchronously.
+      submitButton().click();
+      submitButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(operations.resetAdminPassword).toHaveBeenCalledTimes(1);
+      expect(submitButton().disabled).toBeTrue();
+      pending.next({ message: 'ok' });
+      pending.complete();
+    });
+
+    it('sends nothing when the confirmation is declined', async () => {
+      confirm.ask.and.resolveTo(false);
+      fill('admin', 'longenough1');
+      submitButton().click();
+      await fixture.whenStable();
+
+      expect(confirm.ask).toHaveBeenCalled();
+      expect(operations.resetAdminPassword).not.toHaveBeenCalled();
+    });
+
+    it('sends exactly one request after the confirmation is accepted', async () => {
+      operations.resetAdminPassword.and.returnValue(of({ message: 'Password reset' }));
+      fill('admin', 'longenough1');
+      submitButton().click();
+      await fixture.whenStable();
+
+      expect(confirm.ask).toHaveBeenCalledTimes(1);
+      expect(operations.resetAdminPassword).toHaveBeenCalledTimes(1);
+      expect(operations.resetAdminPassword).toHaveBeenCalledWith('admin', 'longenough1');
+    });
   });
 });

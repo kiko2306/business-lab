@@ -39,9 +39,12 @@
       <input id="recovery-password" class="form-control" type="password" [placeholder]="'recovery.resetPassword.passwordPlaceholder' | t" [(ngModel)]="password" autocomplete="new-password" [disabled]="!available" />
     </div>
     <div class="col-12 col-md-4 align-self-end">
-      <button class="btn btn-danger w-100" [disabled]="!enabled || !available" (click)="resetPassword()">{{ 'recovery.resetPassword.submitButton' | t }}</button>
+      <button class="btn btn-danger w-100" [disabled]="!enabled || !available || resetting" (click)="resetPassword()">{{ 'recovery.resetPassword.submitButton' | t }}</button>
     </div>
   </div>
+  @if (resetError) {
+    <div class="alert alert-danger small mt-2 mb-0" role="alert">{{ resetError }}</div>
+  }
 
   <a auth-footer class="btn btn-outline-secondary w-100 mt-4" routerLink="/home">{{ 'recovery.backToMenu' | t }}</a>
 </app-auth-shell>

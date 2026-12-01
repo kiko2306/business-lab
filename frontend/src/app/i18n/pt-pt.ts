@@ -581,6 +581,11 @@ export const ptPT: Record<string, string> = {
   'recovery.errors.enable': 'Não foi possível ativar o modo de recuperação.',
   'recovery.errors.disable': 'Não foi possível desativar o modo de recuperação.',
   'recovery.errors.resetPassword': 'Não foi possível repor a palavra-passe.',
+  'recovery.errors.usernameRequired': 'Indique o nome de utilizador.',
+  'recovery.errors.passwordLength': 'A palavra-passe deve ter entre 8 e 128 caracteres.',
+  'recovery.confirm.title': 'Repor a palavra-passe?',
+  'recovery.confirm.message': 'A palavra-passe do administrador indicado será substituída. A palavra-passe antiga deixa de funcionar.',
+  'recovery.confirm.button': 'Repor',
 
   'setup.kicker': 'Configuração inicial',
   'setup.title': 'Criar o primeiro administrador',
