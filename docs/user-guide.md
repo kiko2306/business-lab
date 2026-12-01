@@ -29,11 +29,12 @@
   bundled Docker stacks, use `http://host.docker.internal:81` as the Nginx
   Proxy Manager API URL. This address is reachable from the backend container,
   and the Cloudflare Tunnel reaches NPM through the host gateway on port 80.
-- On each service card, enable public exposure with a single toggle — the
-  upstream host/port are derived automatically from the service's own compose
-  file, so there's nothing to enter by hand. The card shows a read-only
-  "forwarding to..." line once configured. The proxy host and tunnel route are
-  applied after the next successful start.
+- Exposure is automatic, with no toggle. An app that can be exposed is
+  published when it runs: the upstream host/port come from the service's own
+  compose file, so there's nothing to enter by hand. Apps that are LAN-only
+  (Samba) or overlay-only (Nginx Proxy Manager admin) stay off the tunnel. The
+  card shows a read-only "forwarding to..." line once configured. The proxy
+  host and tunnel route are applied after the next successful start.
 - Per-app secrets (e.g. a service's admin password or API key) are configured
   from that service's card too, under **Configuration** — fill in the
   required fields and save; the backend writes the app's `.env` for you.

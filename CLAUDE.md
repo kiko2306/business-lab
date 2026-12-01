@@ -1,6 +1,6 @@
 # Homelab Management
 
-An Angular dashboard, a Node/Express (TypeScript) API and Postgres, all in Docker. The dashboard starts, stops, configures and shows the ~36 self-hosted apps that live under `apps/`. The host runs Docker; the dashboard drives it.
+An Angular dashboard, a Node/Express (TypeScript) API and Postgres, all in Docker. The dashboard starts, stops, configures and shows the 44 self-hosted apps that live under `apps/`. The host runs Docker; the dashboard drives it.
 
 ## Non-negotiable principles
 

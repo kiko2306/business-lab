@@ -2,29 +2,27 @@
 
 ## Local development
 
-Backend:
+There is no Node on the host. Backend and frontend run in containers, so
+there is no `npm install` or `npm start` step on the host.
+
+## Build and test validation
+
+Run each check in its container:
 ```bash
-cd backend
-npm install
-npm run dev
+./scripts/check.sh backend typecheck
+./scripts/check.sh backend build
+./scripts/check.sh backend test
+./scripts/check.sh frontend build
+./scripts/check.sh frontend test
 ```
 
-Frontend:
+Run the Playwright E2E suite when a change touches auth, the shell or nav, the
+Users page or the 2FA flow:
 ```bash
-cd frontend
-npm install
-npm start
+scripts/e2e-tests.sh
 ```
-
-## Build validation
-
-- Frontend build: `cd frontend && npm run build`
-- Backend type check: `cd backend && npm run typecheck`
-- Backend build: `cd backend && npm run build` (compiles TypeScript to `backend/dist`)
 
 ## Smoke validation
 
-Run against local backend:
-```bash
-./scripts/smoke-tests.sh
-```
+`./scripts/smoke-tests.sh` runs on the host against an already-running backend.
+It is not part of CI.

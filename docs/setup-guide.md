@@ -11,7 +11,9 @@
   container, which is the heaviest step of the install
 - **Storage**: SSD strongly preferred over microSD/eMMC — the dashboard's
   Postgres and every managed app's database write continuously
-- Ports `80` (frontend), `3000` (backend) unless overridden
+- Ports: core stack `10000` (backend) and `10001` (frontend) by default, in the
+  `10000`–`10099` range; managed apps use `10100`+; Nginx Proxy Manager uses
+  `80` and `443`. See [ports](ports.md)
 - Docker Engine + Docker Compose — not a manual prerequisite: `sudo ./start.sh`
   installs both automatically if they're missing (see Quick start in the
   [README](/README.md))
