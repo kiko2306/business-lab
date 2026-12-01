@@ -36,7 +36,6 @@ against this model.
 - First run — prerequisites, prompts, what's reachable: [/docs/first-run.md](/docs/first-run.md)
 - First login per app: [/docs/app-credentials.md](/docs/app-credentials.md)
 - Host ports: [/docs/ports.md](/docs/ports.md)
-- Raspberry Pi / arm64 guide: [/docs/raspberry-pi.md](/docs/raspberry-pi.md)
 - Deployment guide — provisioning a box for a client, first run to hand-over: [/docs/deployment-guide.md](/docs/deployment-guide.md)
 - Turnkey build spec — hardware, disk partitioning, the default small-office app profile: [/docs/turnkey-build-spec.md](/docs/turnkey-build-spec.md)
 - Data protection position — controller vs processor, backup key custody, the DR promise: [/docs/data-protection-position.md](/docs/data-protection-position.md)

@@ -20,8 +20,9 @@ do it and delete the hand-fix.
 
 Follow [first-run.md](first-run.md) end to end — what to have ready, what
 `start.sh` prompts for, and what is reachable when it finishes. System
-requirements are in [setup-guide.md](setup-guide.md); arm64 / Raspberry Pi
-specifics in [raspberry-pi.md](raspberry-pi.md).
+requirements are in [setup-guide.md](setup-guide.md); client boxes are x86-64
+only, and Raspberry Pi / arm64 is not supported, because many of the bundled
+app images have no arm64 build.
 
 After the first run, **only the dashboard is running and published**. Every
 other app is started from the dashboard.

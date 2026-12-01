@@ -3,9 +3,9 @@
 ## System requirements
 
 - Ubuntu/Debian Linux host with access to managed app compose directories
-- **CPU architecture**: x86-64 or arm64. 32-bit ARM (`armhf`) is not
-  supported — many managed apps publish arm64-only images. On a Raspberry
-  Pi, install a 64-bit OS and see [/docs/raspberry-pi.md](/docs/raspberry-pi.md)
+- **CPU architecture**: x86-64 only. Raspberry Pi and other arm64 boards are
+  not supported, because many of the bundled app images have no arm64 build;
+  32-bit ARM (`armhf`) is not supported either
 - **RAM**: 4 GB minimum, 8 GB recommended. The floor is set by the build,
   not the runtime — `start.sh` compiles the Angular frontend inside the
   container, which is the heaviest step of the install

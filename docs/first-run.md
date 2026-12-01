@@ -18,6 +18,8 @@ sudo ./start.sh
 ```
 
 It installs Docker itself if missing, so a bare Ubuntu/Debian host is enough.
+
+The host must be x86-64: Raspberry Pi and other arm64 boards are not supported, because many of the bundled app images have no arm64 build.
 What it does **not** do, and you need in advance:
 
 | Prerequisite | Why | Notes |
