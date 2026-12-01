@@ -91,3 +91,6 @@ apps/authelia/config/configuration.yml
 # Impeccable skill's own cache/state and timestamped scratch critique notes —
 # local tool output, not source.
 .impeccable/
+
+# Legacy reference copies (hotel, pbordo): kept locally only, never in the public repo (audit Q3).
+sample/

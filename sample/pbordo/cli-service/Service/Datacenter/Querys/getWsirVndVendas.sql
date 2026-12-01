@@ -1,1 +1,0 @@
-﻿SELECT * FROM wsir_vnd_vendas
