@@ -103,6 +103,8 @@ SQL:
 1. Stop the app; leave its DB container running.
 2. Replay:
 
+   > **Break-glass:** only when the dashboard cannot do this; not part of normal operation (principle 2).
+
    ```bash
    # Postgres — the dump carries DROP ... IF EXISTS, so it replaces objects in place
    docker exec -i -e PGPASSWORD=<pw> <app>-db-1 \
