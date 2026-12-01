@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.47] — 2026-12-01
+
+### Fixed
+
+- A failed app-account setup is retried at the next login
+
 ## [0.173.46] — 2026-12-01
 
 ### Fixed

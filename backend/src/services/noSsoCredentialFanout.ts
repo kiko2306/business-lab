@@ -125,9 +125,11 @@ export function getNoSsoCredentialAppNames(): string[] {
  * Push `input`'s credentials into every one of `grantedApps` that has a
  * provisioner (apps with none are silently skipped — `grantedApps` may also
  * hold Authelia-gated app names, which never match here). Never throws: one
- * app failing doesn't stop the others.
+ * app failing doesn't stop the others. Returns the names of apps whose
+ * provisioner threw, so callers keep their pending marker for a retry.
  */
-export async function fanOutNoSsoCredentials(grantedApps: string[], input: NoSsoCredentialInput): Promise<void> {
+export async function fanOutNoSsoCredentials(grantedApps: string[], input: NoSsoCredentialInput): Promise<string[]> {
+  const failed: string[] = [];
   for (const serviceName of grantedApps) {
     const provision = PROVISIONERS[serviceName];
     if (!provision) continue;
@@ -141,11 +143,13 @@ export async function fanOutNoSsoCredentials(grantedApps: string[], input: NoSso
         logger.info(`No-SSO credential fan-out (${serviceName}) for ${input.email}: ${outcome}`);
       }
     } catch (error) {
+      failed.push(serviceName);
       logger.error(`No-SSO credential fan-out (${serviceName}) failed for ${input.email}`, {
         error: (error as Error).message,
       });
     }
   }
+  return failed;
 }
 
 /**

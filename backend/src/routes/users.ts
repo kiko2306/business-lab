@@ -529,8 +529,10 @@ router.put(
       // pending_fanout marker (§493) without waiting for the next login.
       if (user.email) {
         const grantedApps = await getUserAppAccess(user.id);
-        await fanOutNoSsoCredentials(grantedApps, { email: user.email, password, displayName: user.username });
-        await clearPendingNoSsoFanout(user.id, grantedApps);
+        const failed = (await fanOutNoSsoCredentials(grantedApps, { email: user.email, password, displayName: user.username })) ?? [];
+        // Keep the marker for apps that failed so the next login retries them.
+        const settled = grantedApps.filter((app) => !failed.includes(app));
+        if (settled.length) await clearPendingNoSsoFanout(user.id, settled);
       }
 
       return res.json({ message: 'Password updated successfully.', ...(warning ? { warning } : {}) });

@@ -317,8 +317,10 @@ router.post('/login', authLimiter, validateBody(schemas.authLogin), async (req: 
     if (user.email) {
       const pendingApps = await getPendingNoSsoFanoutApps(user.id);
       if (pendingApps.length) {
-        await fanOutNoSsoCredentials(pendingApps, { email: user.email, password, displayName: user.username });
-        await clearPendingNoSsoFanout(user.id, pendingApps);
+        const failed = (await fanOutNoSsoCredentials(pendingApps, { email: user.email, password, displayName: user.username })) ?? [];
+        // Keep the marker for apps that failed so the next login retries them.
+        const settled = pendingApps.filter((app) => !failed.includes(app));
+        if (settled.length) await clearPendingNoSsoFanout(user.id, settled);
       }
     }
 
