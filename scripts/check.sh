@@ -6,6 +6,8 @@
 #   ./scripts/check.sh backend typecheck
 #   ./scripts/check.sh frontend build
 #   ./scripts/check.sh frontend test        # builds business-lab-frontend-test if missing
+#   ./scripts/check.sh frontend test --include src/app/foo/foo.spec.ts   # only that spec
+#   ./scripts/check.sh backend test src/services/foo.test.ts             # only that file
 #   ./scripts/check.sh tally-web test       # same image; Tally's own Angular app
 #   ./scripts/check.sh tally-web build
 #
@@ -23,15 +25,19 @@ exec 9>"$ROOT/.git/checks.lock"; flock 9
 
 workspace="${1:-}"
 task="${2:-}"
+# Anything after the task is passed to the test runner, so a run can target a few
+# spec files: `frontend test --include <spec>`, `backend test <file filter>`.
+extra=("${@:3}")
+if [ ${#extra[@]} -gt 0 ]; then extra=(-- "${extra[@]}"); fi
 
 case "$workspace/$task" in
-  backend/test)      docker run --rm -v "$ROOT":/repo -w /repo/backend node:22 npm test ;;
+  backend/test)      docker run --rm -v "$ROOT":/repo -w /repo/backend node:22 npm test "${extra[@]}" ;;
   backend/typecheck)  docker run --rm -v "$ROOT":/repo -w /repo/backend node:22 npm run typecheck ;;
   frontend/build)     docker run --rm -v "$ROOT":/repo -w /repo/frontend node:22 npm run build ;;
   frontend/test)
     docker image inspect business-lab-frontend-test >/dev/null 2>&1 \
       || docker build -t business-lab-frontend-test -f "$ROOT/frontend/Dockerfile.test" "$ROOT/frontend"
-    docker run --rm -v "$ROOT":/repo -w /repo/frontend business-lab-frontend-test npm run test:ci
+    docker run --rm -v "$ROOT":/repo -w /repo/frontend business-lab-frontend-test npm run test:ci "${extra[@]}"
     ;;
   tally-web/build)    docker run --rm -v "$ROOT":/repo -w /repo/apps/tally/app/web node:22 npm run build ;;
   tally-web/test)
