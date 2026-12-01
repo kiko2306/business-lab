@@ -737,6 +737,15 @@ before anything is built.
       docker-proxy sidecar, Dozzle has no tunnel hostname (LAN only), Home
       Page still shows its tiles, and neither the Dozzle nor the Home Page
       container has /var/run/docker.sock in its Mounts (`docker inspect`).
+- [ ] **Decide whether to upgrade the backend to Express 5**
+      The backend is on express ^4.19.2 (backend/package.json:18). Weigh what
+      Express 5 brings (async error propagation, path-to-regexp v8 route
+      syntax, removed deprecated APIs) against the work: route patterns and
+      error middleware to review, and the OpenAPI generator
+      (backend/src/openapi/generate.ts) reads Express 4 internals
+      (app._router, layer.regexp, layer.keys) and would need its walker
+      rewritten. Outcome: a yes/no decision recorded in plan.md; if yes, a
+      spec and tickets.
 - [ ] **Regenerate docs/openapi.yaml from the backend routes**
       The spec documents only part of the API (pruned of dead paths 2026-12-01, audit Q53). Generate it from the Express routes and validation schemas so it cannot drift, and check it in CI.
 - [ ] **Beta-test subscriber double opt-in (audit Q16, issue #21)**
