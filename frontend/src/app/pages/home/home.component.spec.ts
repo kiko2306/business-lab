@@ -86,7 +86,7 @@ describe('HomeComponent', () => {
   it('shows a short initials avatar per tile, not an emoji (plan.md §761/§789)', () => {
     setUp('all');
     const icons = Array.from(el.querySelectorAll('.menu-tile__icon')).map((i) => i.textContent?.trim());
-    expect(icons.length).toBe(7);
+    expect(icons.length).toBe(8);
     // Every icon is plain letters — no emoji, which renders as a missing-glyph
     // box on a system without a colour-emoji font (found live in §777's audit).
     for (const icon of icons) {
@@ -98,6 +98,17 @@ describe('HomeComponent', () => {
   it('still shows Settings to a role that only holds exposure:settings', () => {
     setUp(['exposure:settings']);
     expect(links()).toEqual(['/settings', '/account']); // Account has no capability gate
+  });
+
+  // Issue #23: the Content page tile is gated on settings:manage, like its route.
+  it('shows a Content tile to a role with settings:manage', () => {
+    setUp(['settings:manage']);
+    expect(links()).toContain('/content');
+  });
+
+  it('hides the Content tile from a role without settings:manage', () => {
+    setUp(['account' as Capability]);
+    expect(links()).not.toContain('/content');
   });
 
   it('says how the box is doing, from the live summary', () => {

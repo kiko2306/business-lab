@@ -65,8 +65,9 @@ export class HomeComponent implements OnInit, OnDestroy {
     { titleKey: 'home.tiles.users.title', descriptionKey: 'home.tiles.users.description', link: '/users', initials: 'US', capability: 'users:manage' },
     // Networking used to be its own tile onto the same /settings page; one tile now, gated like the route.
     { titleKey: 'home.tiles.settings.title', descriptionKey: 'home.tiles.settings.description', link: '/settings', initials: 'SE', anyCapability: ['settings:manage', 'exposure:settings'] },
+    { titleKey: 'home.tiles.content.title', descriptionKey: 'home.tiles.content.description', link: '/content', initials: 'CO', capability: 'settings:manage', wide: true },
     { titleKey: 'home.tiles.account.title', descriptionKey: 'home.tiles.account.description', link: '/account', initials: 'AC' },
-    { titleKey: 'home.tiles.auditLogs.title', descriptionKey: 'home.tiles.auditLogs.description', link: '/audit-logs', initials: 'AL', capability: 'audit:view' },
+    { titleKey: 'home.tiles.auditLogs.title', descriptionKey: 'home.tiles.auditLogs.description', link: '/audit-logs', initials: 'AL', capability: 'audit:view', wide: true },
   ];
 
   ngOnInit(): void {

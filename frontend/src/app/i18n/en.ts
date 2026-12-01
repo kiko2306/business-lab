@@ -154,6 +154,8 @@ export const en: Record<string, string> = {
   'home.tiles.users.description': 'Who can sign in, and what each person can open.',
   'home.tiles.settings.title': 'Settings',
   'home.tiles.settings.description': 'Networking, the timezone, alerts, email and finding devices on your network.',
+  'home.tiles.content.title': 'Content',
+  'home.tiles.content.description': 'Generate and schedule social content.',
   'home.tiles.auditLogs.title': 'Audit logs',
   'home.tiles.auditLogs.description': 'A record of user actions and system operations, exportable as CSV.',
   'home.tiles.account.title': 'Account security',

@@ -154,6 +154,8 @@ export const ptPT: Record<string, string> = {
   'home.tiles.users.description': 'Quem pode iniciar sessão e o que cada pessoa pode abrir.',
   'home.tiles.settings.title': 'Definições',
   'home.tiles.settings.description': 'Rede, fuso horário, alertas, correio eletrónico e encontrar dispositivos na sua rede.',
+  'home.tiles.content.title': 'Conteúdos',
+  'home.tiles.content.description': 'Gerar e agendar conteúdos para redes sociais.',
   'home.tiles.auditLogs.title': 'Registos de auditoria',
   'home.tiles.auditLogs.description': 'Um registo das ações dos utilizadores e operações do sistema, exportável em CSV.',
   'home.tiles.account.title': 'Segurança da conta',
