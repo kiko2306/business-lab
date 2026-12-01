@@ -38,6 +38,8 @@ export interface AutheliaSyncResult {
 }
 
 interface ManagedUserRow {
+  id: number;
+  created_at: Date | string;
   username: string;
   email: string | null;
   password_hash: string | null;
@@ -62,8 +64,12 @@ export async function syncAutheliaUsers(trigger: string): Promise<AutheliaSyncRe
     return { synced: false, count: 0, reason: 'authelia-not-installed' };
   }
 
-  const { rows } = await query<ManagedUserRow>(`
-    SELECT u.username,
+  // Oldest account first: pickAdminEntry takes the first admins entry, and the
+  // Authelia admin must be the oldest Webmaster, not whichever row the DB returns.
+  const { rows: dbRows } = await query<ManagedUserRow>(`
+    SELECT u.id,
+           u.created_at,
+           u.username,
            u.email,
            u.password_hash,
            ARRAY_REMOVE(ARRAY_AGG(DISTINCT r.role), NULL)         AS roles,
@@ -71,8 +77,12 @@ export async function syncAutheliaUsers(trigger: string): Promise<AutheliaSyncRe
     FROM users u
     LEFT JOIN user_roles r      ON r.user_id = u.id
     LEFT JOIN user_app_access a ON a.user_id = u.id
-    GROUP BY u.id, u.username, u.email, u.password_hash
+    GROUP BY u.id, u.created_at, u.username, u.email, u.password_hash
+    ORDER BY u.created_at ASC, u.id ASC
   `);
+  const rows = [...dbRows].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || a.id - b.id
+  );
 
   const options = await getAppAccessOptions();
   const everyAppGroup = options.map((o) => appGroupName(o.serviceName));

@@ -107,3 +107,71 @@ describe('syncAutheliaUsers', () => {
     expect(users.ann.displayname).toBe('Ann Smith');
   });
 });
+
+// The Authelia admin is the first "admins" entry in users_database.yml
+// (autheliaUsers.pickAdminEntry), so the file must list the oldest Webmaster
+// first no matter what order Postgres returns the rows in.
+describe('syncAutheliaUsers admin ordering', () => {
+  const webmaster = (username: string, id: number, createdAt: string) => ({
+    id,
+    created_at: new Date(createdAt),
+    username,
+    email: `${username}@x.com`,
+    password_hash: `$2b$${username}`,
+    roles: ['webmaster'],
+    app_access: [],
+  });
+  const older = webmaster('older', 7, '2026-01-01T00:00:00Z');
+  const newer = webmaster('newer', 2, '2026-06-01T00:00:00Z');
+
+  function firstAdmin(): string {
+    const users = writtenUsers();
+    return Object.keys(users).find((name) => users[name].groups.includes('admins')) as string;
+  }
+
+  it('lists the older Webmaster first when the DB returns the newer one first', async () => {
+    query.mockResolvedValue({ rows: [newer, older] });
+    await syncAutheliaUsers('test');
+    expect(Object.keys(writtenUsers())).toEqual(['older', 'newer']);
+    expect(firstAdmin()).toBe('older');
+  });
+
+  it('lists the older Webmaster first when the DB returns the older one first', async () => {
+    query.mockResolvedValue({ rows: [older, newer] });
+    await syncAutheliaUsers('test');
+    expect(firstAdmin()).toBe('older');
+  });
+
+  it('picks the oldest of three Webmasters in any DB order', async () => {
+    const oldest = webmaster('oldest', 9, '2025-01-01T00:00:00Z');
+    for (const rows of [
+      [newer, older, oldest],
+      [oldest, newer, older],
+      [older, oldest, newer],
+    ]) {
+      query.mockResolvedValue({ rows });
+      await syncAutheliaUsers('test');
+      expect(firstAdmin()).toBe('oldest');
+    }
+  });
+
+  it('breaks a created_at tie by the lowest id', async () => {
+    const sameTimeHighId = webmaster('high-id', 8, '2026-03-01T00:00:00Z');
+    const sameTimeLowId = webmaster('low-id', 3, '2026-03-01T00:00:00Z');
+    for (const rows of [
+      [sameTimeHighId, sameTimeLowId],
+      [sameTimeLowId, sameTimeHighId],
+    ]) {
+      query.mockResolvedValue({ rows });
+      await syncAutheliaUsers('test');
+      expect(firstAdmin()).toBe('low-id');
+    }
+  });
+
+  it('asks the database for a deterministic order: created_at, then id', async () => {
+    query.mockResolvedValue({ rows: [older] });
+    await syncAutheliaUsers('test');
+    const sql = String(query.mock.calls[0][0]).replace(/\s+/g, ' ');
+    expect(sql).toMatch(/ORDER BY u\.created_at(?: ASC)?, u\.id(?: ASC)?/i);
+  });
+});

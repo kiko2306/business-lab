@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.42] — 2026-12-01
+
+### Fixed
+
+- The Authelia admin is always the oldest Webmaster
+
 ## [0.173.41] — 2026-12-01
 
 ### Security
