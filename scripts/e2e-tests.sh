@@ -25,7 +25,7 @@ COMPOSE_FILES=(-f "${ROOT_DIR}/docker-compose.test.yml")
 
 # Keep this tag in step with @playwright/test in e2e/package.json — the image
 # ships the matching browsers.
-PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v1.48.0-jammy"
+PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v1.65.2-jammy"
 NODE_IMAGE="node:22"
 
 KEEP_STACK="${KEEP_STACK:-0}"

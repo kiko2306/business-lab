@@ -37023,3 +37023,11 @@ Found on the way: restore passed settings.json values, which are stored sealed, 
 Rejected in review: building the plaintext tar inside the payload temp dir with tar --exclude (untested against GNU tar's member names; it now goes in its own temp dir), and letting a damaged sealing-key.json throw JSON.parse's own error, whose message quotes the input and is logged by the route; it now throws a generic error. The success path of createBackupArchive and the full restore need pg_dump, psql and tar, so they have no unit test; the beta item below carries that proof.
 
 Also: CLAUDE.md and the commands rule advertised a backend build target that scripts/check.sh does not have, which sent a check job up the escalation chain; both now list the real targets.
+
+## 986. Playwright 1.65.2 clears the E2E suite's npm audit findings
+
+The two high-severity findings `npm install` reported in e2e/ were one advisory, GHSA-7mvr-c777-76hp: playwright before 1.55.1 downloads browsers without verifying the TLS certificate. @playwright/test is pinned exactly (1.48.0), so a plain `npm audit fix` changed nothing and npm only offered `--force`.
+
+The pin moved to 1.65.2 (the latest), with the lockfile regenerated, and scripts/e2e-tests.sh now runs in mcr.microsoft.com/playwright:v1.65.2-jammy, because the script's own comment requires the image tag to match the package. `npm audit` reports 0 vulnerabilities, and the browser suite passed on the new version (12 passed, 3 live-stack specs skipped by design), installing fresh with `npm ci`.
+
+Rejected: the noble image tag (a base-image change on top of a version bump, for no gain here), and 1.55.1 as the smallest fix (it would leave the pin a year behind for the same test cost).
