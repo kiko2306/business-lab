@@ -32,7 +32,6 @@ against this model.
 
 ## Documentation
 
-- Setup guide: [/docs/setup-guide.md](/docs/setup-guide.md)
 - First run — prerequisites, prompts, what's reachable: [/docs/first-run.md](/docs/first-run.md)
 - First login per app: [/docs/app-credentials.md](/docs/app-credentials.md)
 - Host ports: [/docs/ports.md](/docs/ports.md)

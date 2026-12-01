@@ -8,6 +8,33 @@ the ordered end-to-end procedure of provisioning a box for a client — first ru
 through hand-over — see [deployment-guide.md](deployment-guide.md); this page is
 the reference it links into for the `start.sh` half.
 
+## System requirements
+
+- **OS**: Ubuntu/Debian Linux host with access to managed app compose directories
+- **CPU architecture**: x86-64 only. Raspberry Pi and other arm64 boards are
+  not supported, because many of the bundled app images have no arm64 build;
+  32-bit ARM (`armhf`) is not supported either
+- **RAM**: 4 GB minimum, 8 GB recommended. The floor is set by the build,
+  not the runtime: `start.sh` compiles the Angular frontend inside the
+  container, which is the heaviest step of the install
+- **Storage**: SSD strongly preferred over microSD/eMMC, because the dashboard's
+  Postgres and every managed app's database write continuously
+- **Ports**: core stack `10000` (backend) and `10001` (frontend) by default, in the
+  `10000`–`10099` range; managed apps use `10100`+; Nginx Proxy Manager uses
+  `80` and `443`. See [ports](ports.md)
+
+## Environment variables
+
+Use `.env.example` as the source of truth.
+
+Security-critical values:
+- `JWT_SECRET`
+- `JWT_REFRESH_SECRET`
+- `POSTGRES_PASSWORD`
+
+Hardening value:
+- `REQUEST_BODY_LIMIT` (default `32kb`)
+
 ## Before you run it
 
 `start.sh` installs packages, manages systemd units and writes to
@@ -17,9 +44,9 @@ the reference it links into for the `start.sh` half.
 sudo ./start.sh
 ```
 
-It installs Docker itself if missing, so a bare Ubuntu/Debian host is enough.
+It installs Docker itself if missing, so a bare Ubuntu/Debian host is enough
+(hardware and OS limits are under [System requirements](#system-requirements)).
 
-The host must be x86-64: Raspberry Pi and other arm64 boards are not supported, because many of the bundled app images have no arm64 build.
 What it does **not** do, and you need in advance:
 
 | Prerequisite | Why | Notes |
@@ -213,7 +240,7 @@ the compose network, so a public API hostname would add attack surface without
 adding capability.
 
 Your first login sets the dashboard's own admin account (it is in setup mode
-until you do).
+until you do). Sign in, then check that the dashboard reaches the API.
 
 **Settings → Deployment checklist** then shows what a new box still needs set —
 base domain, Cloudflare token, tunnel, proxy credentials, email, backup

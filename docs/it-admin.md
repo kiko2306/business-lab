@@ -20,7 +20,7 @@ do it and delete the hand-fix.
 
 Follow [first-run.md](first-run.md) end to end — what to have ready, what
 `start.sh` prompts for, and what is reachable when it finishes. System
-requirements are in [setup-guide.md](setup-guide.md); client boxes are x86-64
+requirements are in [first-run.md](first-run.md#system-requirements); client boxes are x86-64
 only, and Raspberry Pi / arm64 is not supported, because many of the bundled
 app images have no arm64 build.
 
