@@ -36933,3 +36933,7 @@ Issue #34 (audit Q40). Both floated on `:latest`. Nextcloud cannot skip a major 
 ## 969. Log unhandled promise rejections and keep running
 
 Issue #31 (audit Q32). An unhandled rejection in a background sweeper took the whole backend down and Docker restarted it, dropping in-flight requests for one bad promise. `installProcessHandlers()` (new, in the backend utils) logs the reason and stack and keeps the process alive; it is called once at startup. `uncaughtException` is deliberately left alone: a synchronous throw leaves state unknown, so crash-and-restart stays the policy there. Test first with a fake emitter (4 tests, red on the missing module, then green).
+
+## 970. NPM and Paperless compose files use the standard name
+
+Issue #35 (audit Q41). `apps/nginx-proxy-manager` and `apps/paperless` were the only apps with `compose.yaml` instead of `docker-compose.yml`, so the image-date hook (which watches `docker-compose.yml`) never asked for their "last checked" date. Renamed both with `git mv` and gave them the standard header dated 2026-12-01. The backend, removed-app cleanup and `start.sh` already accept both names, so no lookup changed; only comments and two test fixtures named the old path. The compose project name comes from the folder, so running containers keep their project.

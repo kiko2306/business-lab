@@ -223,7 +223,7 @@ export function getNpmOriginUrl(npmApiUrl: string): string {
   // the same value its compose file publishes, and only falls back to 80.
   //
   // The host is forced to loopback: NPM's proxy listener is bound to
-  // 127.0.0.1 (apps/nginx-proxy-manager/compose.yaml) so the LAN cannot reach
+  // 127.0.0.1 (apps/nginx-proxy-manager/docker-compose.yml) so the LAN cannot reach
   // it with a spoofed Host header and skip Cloudflare (plan.md §180, §279).
   // cloudflared runs on the host, so 127.0.0.1 reaches it; the host portion of
   // npmApiUrl (the bridge gateway, for the admin API from in-container) is

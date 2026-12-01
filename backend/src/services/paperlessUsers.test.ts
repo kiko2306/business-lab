@@ -15,8 +15,8 @@ beforeEach(() => {
   vi.mocked(resolveComposeFile).mockReturnValue({
     projectName: 'paperless',
     appDir: '/apps/paperless',
-    composeFile: '/apps/paperless/compose.yaml',
-    composeArgs: '-f /apps/paperless/compose.yaml',
+    composeFile: '/apps/paperless/docker-compose.yml',
+    composeArgs: '-f /apps/paperless/docker-compose.yml',
   } as ReturnType<typeof resolveComposeFile>);
   vi.mocked(getAutheliaAdminUser).mockReturnValue({ username: 'mat' } as ReturnType<typeof getAutheliaAdminUser>);
   vi.mocked(listAutheliaUsernames).mockReturnValue(['mat', 'ana']);

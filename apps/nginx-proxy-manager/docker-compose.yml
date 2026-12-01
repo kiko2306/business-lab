@@ -1,4 +1,8 @@
-
+# Last checked for a newer image: 2026-12-01 - bump this date (even with
+# no other change) to force a re-pull on every machine that pulls this
+# commit; self-update only recreates an app whose apps/<name>/** changed
+# since its last deploy, so this is what moves a `latest`-tagged image
+# forward without a version-tag bump to diff against (§449).
 services:
   nginx-proxy-manager:
     # 256m OOM-killed it on 2026-09-18 (§525): its Node backend runs with

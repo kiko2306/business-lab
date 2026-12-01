@@ -1,5 +1,5 @@
 /**
- * Ensure the one-way drop box `apps/paperless/compose.yaml` bind-mounts into
+ * Ensure the one-way drop box `apps/paperless/docker-compose.yml` bind-mounts into
  * `consume/` exists before `compose up` (§219, §220, §310) — a subfolder of
  * the shared tree (Samba serves the whole tree, Nextcloud mounts it as
  * External Storage), not the whole tree: Paperless's consumer watches

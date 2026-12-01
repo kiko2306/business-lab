@@ -806,3 +806,10 @@ before anything is built.
 
 - [ ] **Beta-test re-granting DocuSeal after a revoke (audit Q17)**
       On beta, revoke a user's DocuSeal access, re-grant it, and confirm they can log in to DocuSeal with the new password the dashboard shows.
+- [ ] **Beta-test the NPM and Paperless compose-file rename (audit Q41, issue #35)**
+      Both apps' compose files were renamed from `compose.yaml` to
+      `docker-compose.yml`. After updating `beta`: confirm the update
+      recreated (or left running) NPM and Paperless under the same compose
+      project names, no duplicate or orphaned containers appear in
+      `docker ps -a`, every proxied hostname still answers, and a document
+      dropped into Paperless's drop box is still consumed and virus-scanned.

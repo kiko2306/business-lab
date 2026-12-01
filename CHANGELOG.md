@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.40] — 2026-12-01
+
+### Changed
+
+- Nginx Proxy Manager and Paperless use the standard compose file name
+
 ## [0.173.39] — 2026-12-01
 
 ### Fixed

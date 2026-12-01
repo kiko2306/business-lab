@@ -61,8 +61,8 @@ describe('applyNpmSecurityHeaders (§402)', () => {
     mockedResolve.mockReturnValue({
       projectName: 'nginx-proxy-manager',
       appDir: '/apps/nginx-proxy-manager',
-      composeFile: '/apps/nginx-proxy-manager/compose.yaml',
-      composeArgs: '-f /apps/nginx-proxy-manager/compose.yaml',
+      composeFile: '/apps/nginx-proxy-manager/docker-compose.yml',
+      composeArgs: '-f /apps/nginx-proxy-manager/docker-compose.yml',
     } as ReturnType<typeof resolveComposeFile>);
 
     await applyNpmSecurityHeaders('nginx-proxy-manager');
