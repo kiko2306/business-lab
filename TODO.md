@@ -187,72 +187,46 @@ bump. Delete the item when its fixes land (a fix still needing a `beta` look get
       the cause and press Update now again: the box says nothing is behind but runs, only that app
       updates, the warning goes away, and a third press says "Already up to date". Also after a build
       failure (§835) pressing Update now rebuilds instead of saying up to date.
-- [ ] **Beta-test Tally: the hero figure and the comparison (plan.md §806, items 1-2)** —
-      *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: the 40px
-      takings figure is the largest thing, "▲ 929,39 € acima de segunda-feira da semana passada até às
-      19:00" under it, counters collapsed and open in one tap. Left: a day with no last-week data.*
-      on `beta`, open a shop's day view on a phone: today's takings must be the
-      largest thing on the page, readable at arm's length, with "€X more/less
-      than last <weekday>" under it. Check a day where last week's same weekday
-      has no data, and a closed (archive) day, and confirm the sentence degrades
-      rather than lying. Confirm the six Wintouch counters are collapsed by
-      default and that opening them is one tap.
-- [ ] **Confirm a day close empties Tally's live table (plan.md §810)** — *2026-10-14 at 0.173.30 (plan.md §956): the sample shop has archived data back past the one-year floor (27/07/2025 compares with the Sunday before), so a day with no last-week data cannot be produced from it.* in
-      `apps/tally/app/agent/ShopReader.cs`, `ResolveDayAsync` falls back to
-      `DateTime.Today` when `wsir_vnd_vendas` is empty, and `ReadOverviewAsync`
-      then takes the *live* path for that date, so if Wintouch empties the live
-      table at day close the day's archive is unreachable and the hero reads
-      "Nothing rung up yet" at the moment tonight's total is wanted. **First
-      confirm the premise on a real shop** (read the overview just before and just
-      after a day close; is the table empty?). If so: when the live table is empty
-      and the archive has F documents for that day, return the archive overview
-      with `archive: true`, and add a "closed before midnight" fixture. Needs
-      `dotnet`, which the dev host does not have; the agent installer ships it to
-      every shop, so it is not an edit to make blind.
-- [ ] **Compare Tally's live and archived days (plan.md §810)** — read one
-      real day through both paths and compare: average ticket (net numerator over
-      a sales-only denominator), discounts / customers / consumptions (defined
-      differently live and archived), the hour buckets (line `EntryDate` live vs
-      header `entrydate` archived, which can put a "by 14:00" comparison's two
-      sides in different hours), and whether stale `wsir_vnd_pedidos` rows inflate
-      Forecast. Any disagreement is a defect in what the owner is told.
-- [ ] **Beta-test Tally: the fourth critique's web fixes (plan.md §810)** — *2026-10-14 at 0.173.30 (plan.md §956): a `visibilitychange` back to the page fetched `overview` and `tables` at once; tapping an hourly column reads "14:00 · 434,00 €". Left: a shop with no tables, the till PC off.* *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: 
-      Items shows ten rows and "Mostrar todos (101)"; a past day's hero names its date. Left: refresh
-      on return to the app, tapping a chart column, a shop with no tables, the till PC off.* On `beta`, on a
-      phone: switch away from the app for a few minutes and back — the figures must
-      refresh on return, not on the next 30 s tick; tap a column of the hourly
-      chart and read its figure; on a closed day the hero names the date; a shop
-      with no tables opens on Items with no empty Tables tab; the items table
-      shows ten rows with "Show all"; with the till PC switched off, the panel
-      says to check it and recovers on its own — also while viewing a past day.
-- [ ] **Beta-test Tally: the third critique's fixes (plan.md §806.8)** — *2026-10-14 at 0.173.30 (plan.md §956): a Saturday reads "… acima de sábado da semana passada". Left: "Last seen" with the till offline, a €10,000+ open tab at 360px.* *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: 
-      "Faturado em 27/07", "…até às 19:00", "segunda-feira da semana passada"; a typed 2030 date is
-      refused. Left: "Last seen" with the till offline, a Saturday, a €10,000+ open tab at 360px.* On `beta`: shortly
-      after midnight (or any time the shop's trading day is not today's date)
-      the hero must say "Taken on dd/MM", not "today"; mid-afternoon the
-      comparison must read "…by HH:00" with the hour a complete one; unplug the
-      till PC's network and confirm "Last seen" shows the real time (and the
-      date if it was yesterday), not the time the page opened; in Portuguese,
-      the sentence reads "… {dia} da semana passada" for a Monday as well as a
-      Saturday; a typed day outside the picker's range is refused; and with an
-      open-tabs figure above €10,000 on a 360px phone nothing spills out of its
-      tile.
-- [ ] **Beta-test Tally: sole-shop viewers skip the list (plan.md §809)** — *2026-10-14 at 0.173.30 (plan.md §956): as `claude-test` (not a Tally admin, one shop): opening Tally lands on the shop, no "All shops" link, Back leaves the app instead of bouncing. Left: an admin with one shop, a non-admin with two.* on `beta`, sign in
-      as a non-admin who has been granted exactly one shop: opening Tally must land
-      on that shop directly (no flash of the list), the shop page must have no
-      "← All shops" link, and the browser back button must not bounce between the
-      two. Then as an admin with one shop, and as a non-admin with two, confirm
-      the list and the link are both still there.
-- [ ] **Beta-test Tally: clarity wording and the quiet-day view (plan.md §806.7)** — *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: 
-      "Faturado mais contas abertas", "Ainda por pagar", and a closed day's sentence has no hour.
-      Left: a running day, before the first sale, a closed day with no sales.* On
-      `beta`, mid-morning on a running day the sentence under the hero must end
-      "by this hour" ("a esta hora"); on a closed day it must not. Before the
-      first sale only the one-sentence card, Tables in use and Here now show —
-      no hourly card, no empty staff/payment charts — and the Tables/Items bar
-      is still there. "Forecast" reads "Taken plus open tabs" and Open tabs reads
-      "Not paid yet". A closed day with no sales says "No takings that day", not
-      "yet"/"today".
+- [ ] **Beta-test Tally: web app on a phone, then the Windows agent (plan.md §669–§810)**
+      Web app, on `beta`, on a phone (390px, pt-PT), shop day view:
+      - Hero: today's takings is the largest thing on the page, readable at arm's length.
+      - Under the hero: "▲ €X acima de <weekday> da semana passada até às HH:00". Mid-afternoon it reads "…by HH:00" with a complete hour. A running day says "a esta hora" ("by this hour"); a closed day has no hour.
+      - A day with no last-week data degrades the sentence instead of lying.
+      - A closed (archive) day names its date ("Taken on dd/MM") in the hero, including a past day. A closed day with no sales says "No takings that day", not "yet" or "today".
+      - Before the first sale of a running day, only the one-sentence card, Tables in use and Here now show. No hourly card, no empty staff or payment charts; the Tables/Items bar stays.
+      - Clarity wording: "Taken plus open tabs", "Not paid yet", "Faturado mais contas abertas", "Ainda por pagar".
+      - Saturday and Monday read "… da semana passada" in pt-PT.
+      - A typed day outside the picker's range, and a typed 2030 date, are refused.
+      - The six Wintouch counters are collapsed by default; opening them is one tap.
+      - "Last seen": with the till PC offline, it shows the real time (and the date if it was yesterday), not the time the page opened.
+      - A €10,000+ open-tabs figure at 360px does not spill out of its tile.
+      - Switch away for a few minutes and back: figures refresh on return, not on the next 30 s tick, also on a past day.
+      - Tap an hourly column: it reads "14:00 · 434,00 €".
+      - Items table shows ten rows and "Mostrar todos (101)".
+      - A shop with no tables opens on Items, with no empty Tables tab.
+      - Till PC switched off: the panel says to check it and recovers on its own, also on a past day.
+      - Touch emulated (`pointer: coarse`): the day-counters heading, a table's number and the back link are 44px.
+      - Tab title reads "<shop> · Tally".
+      - With tables awaiting payment, "Tables in use" counts them (6 seated + 4 waiting shows 10, "4 waiting to pay").
+      - Sole-shop viewer (non-admin granted exactly one shop): lands on the shop directly, no flash of the list, no "← All shops" link, browser Back does not bounce. Then an admin with one shop and a non-admin with two still see the list and the link.
+      - Language switch: navbar select flips English ⇄ Português, the choice survives a reload. In Português the Shops list, a shop page (stat cards, chart, Tables and Items sold tabs) and the Manage panel (access list, Issue enrolment code) have no English left, dates are dd/MM, money is `4 582,18 €`.
+      - Update rebuilds Tally (after pulling `beta`): `docker images tally-tally` shows a new timestamp; the update result names `tally-tally:latest`, not just recreated. A buildx/403 error is §290 again.
+      - Update rebuild, admin view: the Tally page's **Download setup** card appears; the shops page no longer shows "Email settings"; `tally-db` has no `smtp_settings` table; if `hotel` is installed, `hotel-core` is rebuilt too.
+      - Agent after an update: shows Offline only while the container is down and returns to Online within ~10 s of it being healthy. Event log shows short retries ("retrying in 00:00:02/04/08"), never "token may have been revoked" for a 503.
+
+      Windows agent, on the Wintouch box, against the real Wintouch data:
+      - Installed agent serves live reads: the shop dashboard on `https://tally.tx-home-utils.com/` shows live tables, guests and open tabs, not an offline or error state; one number (free tables or open tabs) matches Wintouch. If it misbehaves, stop the service and run `Wintouch.Tally.Agent.exe run` from an elevated console to read its log.
+      - Running day figures, after installing the new setup exe: shop page says "Business day 27/07/2026"; invoiced €9,640.16; Items sold tab shows 107 items / 434 units with article code and family (top: Cerveja Barona Lagger P0316 ×33); no "Pode Sair Mesa".
+      - Older days via the Day picker: 03/06/2026 reads "Closed day 03/06/2026", invoiced €9,494.45, staff led by Philipe Santos, payments Cartao €7,950.53 / Dinheiro €1,154.92 / On Line €500.00 (sales only), Couvert topping the items, and no open-tab, table or guest cards and no Tables tab. A group menu priced on its header: 14/05/2026 "Menu Grupo 50" ×16 = €960.00. Running day returns to 27/07/2026 with €9,640.16 and the live panels.
+      - Refund on a running day (next one issued): invoiced, staff line, payment method and item all drop by the refund, and match Wintouch's own dashboard.
+      - Closed-day counters: at the end of a working day, running-day cards match Wintouch's dashboard. The next day, open that date on the Day picker; archive Customers and Consumptions equal the running-day values. (23/06 already matched invoiced, transactions and discounts.)
+      - Live vs archived comparison for one real day: average ticket, discounts, customers and consumptions (defined differently live and archived), hour buckets (line `EntryDate` live vs header `entrydate` archived), and whether stale `wsir_vnd_pedidos` rows inflate Forecast. Any disagreement is a defect.
+      - Day-close premise, on a real shop (not the dev host): read the overview just before and just after a day close. If the live table is empty and the archive has documents for that day, the archive overview must be returned with `archive: true`, plus a "closed before midnight" fixture. Needs `dotnet`, which the dev host lacks; do not edit blind.
+      - Crash restart: run the new setup exe (applies recovery settings); `sc.exe qfailure Wintouch.Tally.Agent` lists restart actions; `Stop-Process -Name Wintouch.Tally.Agent -Force` from an elevated PowerShell; Running again within ~5 s under a new PID and reconnects. Also while unenrolled or the server is unreachable: stays Running and retries.
+      - Single-file setup, elevated: as an admin, **Download setup** on the Tally page (`Wintouch.Tally.Agent-Setup-1.0.0-<hash>.exe`); UAC; prompts; service Running; shop shows connected. Run it again over the installed agent with a fresh code: stops the service, replaces the exe, restarts on the new token, reconnects. It must not ask for the URL, the Wintouch folder or a code, only "Keeping the installed settings…". After a rebuild the version hash differs.
+      - Version visibility: once connected, the shops list (Version column), the shop page and Manage → Agent show the version, still after stopping the service; the Manage panel flags a mismatch with the downloadable version.
+
+      Stop here if any of the above is not met; each part is separately testable.
 - [ ] **Beta-test the shared theme's semantic colours (plan.md §807)** — *2026-10-14 at 0.173.30 (plan.md §955): Check-in and Feedback (no-code pages) pass in both modes; a real guest link is still unseen.* *2026-10-14 at 0.173.4:
       every text-warning/danger/success/info, button, badge and alert on Home, Apps (all categories
       open, 231), Backups and Settings meets 4.5:1 (3:1 large) in light and dark; a hovered outline
@@ -265,14 +239,6 @@ bump. Delete the item when its fixes land (a fix still needing a `beta` look get
       outline button and confirm its label stays readable on the filled hover.
       The hotel apps (admin, check-in, pulse) share this theme; open one in
       each mode and confirm nothing reads washed out or too dark.
-- [ ] **Beta-test Tally: touch targets, titles and the tables-in-use count (plan.md §806.6)** —
-      *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: title "Mat Laptop ·
-      Tally" passes; with touch emulated (`pointer: coarse`) the back link, counters heading and both
-      tabs are 44px. Left: tables awaiting payment in the count.*
-      on `beta`, on a phone: the day-counters heading, a table's number and the
-      back link must each be easy to hit (44px); the tab title reads "<shop> ·
-      Tally"; and with some tables awaiting payment, "Tables in use" must count
-      them (e.g. 6 seated + 4 waiting shows 10, with "4 waiting to pay").
 - [ ] **Beta-test the single settings writer (plan.md §799)** — *2026-10-14 at 0.173.30 (plan.md §956): the sample day has no table awaiting payment ("0 a aguardar pagamento"), so the count with some waiting is still unseen.* *2026-10-14 at 0.173.30 (plan.md §955): through the UI, exposure (blank NPM password, then Test passes for NPM and Cloudflare), General (timezone, update branch) and Email (then Test) saved unchanged and re-opened identical; Cloudflare token, AI key and backup destination Tests pass. Left: saving the Cloudflare token and an AI key, health thresholds, a restore.* *2026-10-07, over the API on
       the box: general (timezone, update branch), backup schedule, backup target, mail (+ its
       Test), alerts and exposure (blank password; Test passes for NPM and Cloudflare) all come back
@@ -406,21 +372,6 @@ bump. Delete the item when its fixes land (a fix still needing a `beta` look get
       the next time a real "check if X can update" comes up.
 
 
-- [ ] **Beta-test light/dark mode (plan.md §696)** — *2026-10-14 at 0.173.30 (plan.md §956): Tally's shop page passes: light at 390px pt-PT and dark at 1280px EN, no text under 4.5:1, no sideways scroll. Left: the Hotel pages with data, a guest link on a phone.* *2026-10-14 at 0.173.30 (plan.md §955): Tally (Shops), Hotel admin, Check-in and Feedback load in light and dark at 390px, no text under 4.5:1, no sideways scroll, no console errors — but `claude-test` has no shop or property and no guest code, so only the empty states were seen.* *dashboard done: OS switch, `theme-init.js`,
-      the toggle and reload (2026-10-14 at 0.173.4); every page walked in light with all panels open
-      and a service card's settings dialog, 390px and 1280px, no text under 4.5:1 and no sideways
-      scroll (2026-10-14 at 0.173.26, plan.md §947).* Left: Tally's shop page in light, and the Hotel
-      admin, check-in and feedback (pulse) pages (plan.md §697) — a guest link on a phone is the one
-      that matters. Look for unreadable text, dark-on-dark panels and muddy shadows.
-- [ ] **Beta-test Tally's language switch (plan.md §688)** — *2026-10-14: Português survives a
-      reload; Shops list and a shop page have no English UI words, dates dd/MM, money `9 640,16 €`.
-      Left: the Manage panel.* On `beta`, after
-      pulling (Tally rebuilds), open `tally.<domain>`: the navbar select should
-      switch English ⇄ Português, the choice should survive a reload, and in
-      Português the Shops list, a shop page (stat cards, chart, Tables and Items
-      sold tabs, dates as dd/MM, money as `4 582,18 €`) and the Manage panel
-      (access list, Issue enrolment code) should have no English left except
-      shop/staff/item names from Wintouch.
 - [ ] **Beta-test Paperless user provisioning (plan.md §692, §693)** — *2026-10-14 at 0.173.30 (plan.md §955): as an Authelia admin (`claude-test`) the dashboard loads with no permission toast. Left: a non-admin, and the fresh-clone check.* the
       database half is **confirmed** (2026-09-28, over SSH at 0.151.5, and
       the same half §706 reached): `mat` — the Authelia admin, checked
@@ -690,83 +641,6 @@ before anything is built.
       agent's next tick actually moves the reservation's Wintouch account —
       `Contas.GetListContasAbertas` shows the charges under the chosen
       entity, not the guest's own account, when an override was used.
-- [ ] **Confirm the installed Tally agent serves live Wintouch reads** —
-      plan.md §669 proved install + enrolment, not the data. Open the shop's
-      dashboard on `https://tally.tx-home-utils.com/`: it should show live
-      tables, guests and open tabs (not an offline/error state), and one
-      number (free tables or open tabs) should match Wintouch itself.
-      Invoiced/staff/hourly are empty unless the date has sales (demo data
-      is 2026-07-27, §636). If it misbehaves, stop the service and run
-      `Wintouch.Tally.Agent.exe run` from an elevated console to see its log.
-- [ ] **Prove the Tally agent restarts itself after a crash** — plan.md §669.
-      Run the new setup exe (that also applies the recovery settings to the
-      existing service), check `sc.exe qfailure Wintouch.Tally.Agent` lists restart
-      actions, then from an elevated PowerShell kill it:
-      `Stop-Process -Name Wintouch.Tally.Agent -Force`. Within ~5 s the service
-      should be Running again under a new PID and reconnect in the dashboard.
-      Also try it while the agent is unenrolled or the server is unreachable:
-      it should stay Running and retry, not exit.
-- [ ] **Beta-test that an update rebuilds apps built from source (plan.md §673, §674)**
-      — on `beta`, after pulling this version, run the Update page and watch
-      `tally`: its image should be rebuilt (`docker images tally-tally` shows a
-      new timestamp; the update result names `tally-tally:latest`), not just
-      recreated. The first build is slow (SDK image pull, `npm ci`, `ng build`,
-      .NET publish) and runs under the classic builder — if it fails with a
-      buildx/403 error, that is §290 again. Then the Tally page's **Download
-      setup** card must appear for an admin. The shops page must no longer show "Email
-      settings" (§676), and `tally-db` must have no `smtp_settings` table. Tally's and hotel's build contexts moved
-      (`apps/tally/app`, `apps/hotel/api`) so the unreadable `data/db` is no
-      longer inside them — if `hotel` is installed, its update must rebuild
-      `hotel-core` too rather than fail with "can't stat".
-- [ ] **Show the running day's figures from the new agent (plan.md §677)** —
-      after installing the new setup exe, the shop page must say "Business day
-      27/07/2026" (this box's demo day) and show invoiced €9,640.16 and the
-      **Items sold** tab with 107 items / 434 units, each with its article code
-      and family (top: Cerveja Barona Lagger P0316 ×33), and no "Pode Sair Mesa" — not
-      empty (§678).
-- [ ] **Look at older days from the new agent (plan.md §682)** — after installing
-      the new setup exe, the shop page has a **Day** picker. Pick 03/06/2026: the
-      header must read "Closed day 03/06/2026", invoiced €9,494.45, staff led by
-      Philipe Santos, payments Cartao €7,950.53 / Dinheiro €1,154.92 / On Line
-      €500.00 (sales only — no refunds), the items table topped by Couvert, and no
-      open-tabs/tables/guests cards or Tables tab. **Running day** must return to
-      27/07/2026 with €9,640.16 and the live panels. Also try a day with a group
-      menu priced on its header (14/05/2026: "Menu Grupo 50" ×16 = €960.00).
-- [ ] **Check refunds on a running day (plan.md §684)** — devolutions are subtracted
-      with `-ABS(x)`, which is right whichever sign the live `wsir_vnd_vendas` table
-      uses, but no refund has been on a running day yet. The next time one is issued,
-      confirm invoiced, the staff line, the payment method and the item all drop by
-      the refund, and match Wintouch's own dashboard.
-- [ ] **Compare the closed-day counters with Wintouch (plan.md §683, §686)** — 23/06
-      checked (§686): invoiced, transactions and discounts match the per-document
-      PDF (discounts by 1 cent). Customers (52) and Consumptions (363.51) for closed
-      days are still derived, not compared, and Wintouch's dashboard only exists for
-      the current working day. Check at the end of a working day: note Tally's
-      running-day cards (matched to Wintouch's dashboard), and the next day open that
-      date on the Day picker — the archive's Customers and Consumptions should equal
-      the running-day ones.
-- [ ] **Confirm the agent comes back within seconds of a dashboard update
-      (plan.md §679)** — with the new setup exe installed, run an Update that
-      rebuilds Tally. The shop should show Offline only while the container is
-      down and return to Online within ~10 s of it being healthy, and the
-      Windows event log should show short retries ("retrying in 00:00:02/04/08"),
-      never "token may have been revoked" for a 503.
-- [ ] **Run the single-file Tally setup for real, elevated** — plan.md §670.
-      Its prompts, `install.config` presets and validation were tested
-      un-elevated, and the Docker build of the exe on Linux; the elevated part
-      (copying into Program Files, `sc.exe create`/`failure`, starting the
-      service) has not run. On `beta`: as an admin, click **Download setup**
-      on the Tally page (file named `Wintouch.Tally.Agent-Setup-1.0.0-<hash>.exe`),
-      open it (UAC prompt appears), answer the prompts and confirm the service
-      is Running and the shop shows connected. Then issue a fresh code and
-      open it again over the installed agent: it should stop the service,
-      replace the exe, start it on the new token and reconnect — not fail on
-      the locked exe or on `sc.exe create`. It must not ask for the URL, the
-      Wintouch folder or a code (§681) — only "Keeping the installed settings…". Finally rebuild after touching any
-      agent file and confirm the page shows a different version hash.
-      Once the new agent is connected, the shops list (Version column), the shop's page and Manage → Agent must
-      show its version, still show it after stopping the service, and the
-      Manage panel should flag a mismatch with the downloadable version (§672).
 - [ ] **Confirm `estado` semantics with a second Wintouch install** — §636
       reads `wsir_mst_mesas.estado` as 0 free, 1 awaiting payment, 2 occupied,
       from the labels on the legacy SQL files plus the live `vallado` data
@@ -851,3 +725,10 @@ before anything is built.
 
 - [ ] **Regenerate docs/openapi.yaml from the backend routes**
       The spec documents only part of the API (pruned of dead paths 2026-12-01, audit Q53). Generate it from the Express routes and validation schemas so it cannot drift, and check it in CI.
+- [ ] **Beta-test subscriber double opt-in (audit Q16, issue #21)**
+      On beta, subscribe a new address through the public form: the mail
+      with the confirm link arrives, and the address is not yet active in the
+      Subscribers admin list. Open the link (nothing changes), press the
+      button on its page, and confirm the address becomes active. Then
+      subscribe an opted-out address and confirm nothing is sent and it stays
+      opted out.
