@@ -36997,3 +36997,15 @@ Rejected: a database advisory lock, since the backend is the only writer of the 
 Stopping an app used to leave its public hostname up until the six-hour reconcile noticed. Now stopService calls deprovisionServiceExposure right after a successful compose down, and re-derives the Authelia access-control rules when the teardown completed. A teardown that returns false or throws is logged and never fails the stop, because the containers are already down; the primary row stays enabled, so the sweep retries it and the next start re-provisions the hostname through the normal settle-and-publish path. The reconciler summary gained secondaryHostnames, listing the hostname of each secondary key (for example an app's api host) of every primary that reconciled.
 
 Scope was narrowed by the lead: the dashboard has no uninstall action, since apps leave only through the registry and boot-time cleanup, which already tears exposure down. A planned uninstallService was therefore not built, and its tests were dropped. Not verified on a host; the beta item in TODO.md carries the proof.
+
+## 984. NPM proxy log as a dashboard action, break-glass label (audit Q46, issue #37)
+
+Reading a proxy host's NPM access log was a console step in docs/app-credentials.md, which principle 2 forbids. The dashboard now has a Proxy log action on the service card of an exposed app, gated by the existing audit:view capability (the log holds client IPs and user agents, which is audit data). GET /api/services/:name/proxy-log reads the last lines (default 100, at most 1000) of proxy-host-<id>_access.log, using the npm_host_id already stored in service_exposure.
+
+The file is read from the host mount, because NPM's ./data/app is its /data and the backend sees APPS_DIR at the same path. docker exec was not an option: the socket proxy has EXEC off on purpose. The service reads only the last 512 KB of the file, so a large unrotated log cannot pin the backend's memory; the partial first line of that tail is dropped. A missing log file gives an empty list, and an app with no proxy host gives a 404. The id is checked as a positive integer before it goes into a path.
+
+The docs now give the dashboard action first and keep the two docker exec commands under a Break-glass label, for when the dashboard itself is down. The recovery-troubleshooting docker exec block already carried that label.
+
+Along the way scripts/check.sh learned to pass extra arguments to the test runner (--include for ng test, a file filter for vitest), so a mid-ticket check runs one spec instead of the 600-test frontend suite. The full suite still runs before a commit.
+
+The route test first mocked the user's role as user, which has no capabilities at all (grants only narrow an admin), so it returned 403 in every case; the test now uses admin. Not verified on a host; the service only reads a file, so the beta item below carries the proof.

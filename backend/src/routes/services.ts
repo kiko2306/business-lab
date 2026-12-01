@@ -16,6 +16,7 @@ import { getServiceEnvStatus, saveServiceEnv } from '../services/appEnv';
 import { getAutheliaAdminUser, updateAutheliaAdminUser } from '../services/autheliaUsers';
 import { writeAuditLog } from '../utils/audit';
 import * as appBackup from '../services/appBackup';
+import { readProxyHostLog } from '../services/npmProxyLog';
 import logger from '../utils/logger';
 import { HttpError } from '../types';
 
@@ -343,6 +344,29 @@ router.delete(
 );
 
 
+/**
+ * GET /api/services/:name/proxy-log?lines=N
+ * Last lines of NPM's access log for the service's proxy host (issue #37).
+ */
+router.get(
+  '/:name/proxy-log',
+  requireCapability('audit:view'),
+  validateParams(schemas.serviceNameParam),
+  validateServiceAllowlist,
+  async (req: Request, res: Response) => {
+    const requested = Number.parseInt(String(req.query.lines ?? ''), 10);
+    try {
+      return res.json(await readProxyHostLog(req.params.name, Number.isNaN(requested) ? undefined : requested));
+    } catch (error) {
+      const httpError = error as HttpError;
+      if (httpError.statusCode === 404) {
+        return res.status(404).json({ error: httpError.message });
+      }
+      logger.error(`Reading the proxy log failed: ${req.params.name}`, { error: httpError.message });
+      return res.status(500).json({ error: 'Unable to read the proxy log.' });
+    }
+  }
+);
 
 /**
  * GET /api/services/:name/env

@@ -248,7 +248,10 @@ mentioned above; see `TODO.md`.
 
 Read NPM's access log for that proxy host **first** — it gives the exact
 path, status and user-agent, which no amount of curl from the server can
-infer:
+infer. In the dashboard: open the app's service card and press **Proxy log**
+(it needs the `audit:view` capability and shows the last 100 lines).
+
+> **Break-glass:** only when the dashboard is down; not part of normal operation (principle 2).
 
 ```bash
 docker exec nginx-proxy-manager-nginx-proxy-manager-1 \

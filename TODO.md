@@ -744,3 +744,5 @@ before anything is built.
       hostname no longer answers and its ingress rule is gone from the
       tunnel. Start it again and confirm the hostname works again. Also
       confirm the next reconcile log line lists any secondary hostnames.
+
+- [ ] **Beta: check the Proxy log action on a real exposed app (#37).** On the box, open an exposed app's service card as a Webmaster (or an admin holding audit:view), press Proxy log, and confirm the last lines of that host's NPM access log appear and match `apps/nginx-proxy-manager/data/app/log/proxy-host-<id>_access.log`. Then check that a user without audit:view does not see the button and gets 403 from `GET /api/services/<name>/proxy-log`.

@@ -25,6 +25,7 @@ import {
   ServiceStatus,
   StartupActionEvent,
 } from '../../core/models';
+import { AuthService } from '../../core/auth.service';
 import { ConfirmOptions, ConfirmService } from '../../core/confirm.service';
 import { OperationsService } from '../../core/operations.service';
 import { ServiceStateService } from '../../core/service-state.service';
@@ -79,6 +80,7 @@ interface DependencyState {
 })
 export class ServiceCardComponent implements OnDestroy, AfterViewChecked {
   private readonly operations = inject(OperationsService);
+  private readonly auth = inject(AuthService);
   private readonly serviceState = inject(ServiceStateService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -155,7 +157,54 @@ export class ServiceCardComponent implements OnDestroy, AfterViewChecked {
   @ViewChild('startupDialog') protected set startupDialogEl(el: ElementRef<HTMLElement> | undefined) {
     el?.nativeElement.focus();
   }
+  @ViewChild('proxyLogDialog') protected set proxyLogDialogEl(el: ElementRef<HTMLElement> | undefined) {
+    el?.nativeElement.focus();
+  }
   @ViewChild('startupLogBody') private startupLogBody?: ElementRef<HTMLElement>;
+
+  // NPM access log modal (issue #37): replaces the console `docker exec ... tail`.
+  protected proxyLogOpen = false;
+  protected proxyLogLoading = false;
+  protected proxyLogError: string | null = null;
+  protected proxyLogLines: string[] = [];
+
+  protected canViewProxyLog(): boolean {
+    return !!this.service.exposedHostname && this.auth.hasCapability('audit:view');
+  }
+
+  protected openProxyLog(): void {
+    this.opener = document.activeElement as HTMLElement | null;
+    this.proxyLogOpen = true;
+    this.proxyLogLoading = true;
+    this.proxyLogError = null;
+    this.proxyLogLines = [];
+    this.marking(this.operations.getProxyLog(this.service.name)).subscribe({
+      next: (result) => {
+        this.proxyLogLines = result.lines;
+        this.proxyLogLoading = false;
+      },
+      error: (error) => {
+        this.proxyLogError = extractErrorMessage(error);
+        this.proxyLogLoading = false;
+      },
+    });
+  }
+
+  protected closeProxyLog(): void {
+    this.proxyLogOpen = false;
+    this.cdr.markForCheck();
+    this.restoreFocus();
+  }
+
+  protected proxyLogText(): string {
+    if (this.proxyLogLoading) {
+      return this.translate.t('serviceCard.proxyLog.loading');
+    }
+    if (this.proxyLogError) {
+      return this.proxyLogError;
+    }
+    return this.proxyLogLines.length ? this.proxyLogLines.join('\n') : this.translate.t('serviceCard.proxyLog.empty');
+  }
 
   /**
    * What's actually installed: the last self-update's pinned image ref when
@@ -244,7 +293,9 @@ export class ServiceCardComponent implements OnDestroy, AfterViewChecked {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
-    if (this.startupLogsOpen) {
+    if (this.proxyLogOpen) {
+      this.closeProxyLog();
+    } else if (this.startupLogsOpen) {
       this.closeStartupLogs();
     } else if (this.settingsModalOpen) {
       this.closeSettings();

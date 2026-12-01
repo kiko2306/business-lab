@@ -111,6 +111,17 @@
         <span>{{ 'serviceCard.stopButton' | t }}</span>
       }
     </button>
+    @if (canViewProxyLog()) {
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        data-testid="proxy-log-action"
+        [title]="'serviceCard.proxyLog.title' | t"
+        (click)="openProxyLog()"
+        >
+        {{ 'serviceCard.proxyLog.button' | t }}
+      </button>
+    }
     <button
       type="button"
       class="btn btn-outline-secondary btn-sm"
@@ -352,6 +363,26 @@
             }
           </section>
         }
+      </div>
+    </div>
+  </div>
+}
+
+@if (proxyLogOpen) {
+  <div class="startup-logs-backdrop" (click)="closeProxyLog()">
+    <div #proxyLogDialog tabindex="-1" (keydown)="trapTab($event)" class="startup-logs-dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" [attr.aria-labelledby]="'proxy-log-title-' + service.name">
+      <div class="startup-logs-head">
+        <span class="fw-semibold" [id]="'proxy-log-title-' + service.name">{{ 'serviceCard.proxyLog.heading' | t:{ label: service.label } }}</span>
+        <button
+          type="button"
+          class="btn-close btn-close-white ms-auto"
+          [attr.aria-label]="'serviceCard.proxyLog.closeAriaLabel' | t"
+          (click)="closeProxyLog()"
+        ></button>
+      </div>
+      <pre class="startup-logs-body" data-testid="proxy-log-body">{{ proxyLogText() }}</pre>
+      <div class="startup-logs-foot">
+        <button type="button" class="btn btn-sm btn-secondary ms-auto" (click)="closeProxyLog()">{{ 'common.close' | t }}</button>
       </div>
     </div>
   </div>

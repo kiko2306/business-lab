@@ -199,6 +199,13 @@ export class OperationsService {
     });
   }
 
+  getProxyLog(serviceName: string, lines?: number): Observable<{ hostname: string; lines: string[] }> {
+    return this.http.get<{ hostname: string; lines: string[] }>(`${API_BASE_URL}/services/${serviceName}/proxy-log`, {
+      params: lines ? { lines } : {},
+      context: new HttpContext().set(SKIP_GLOBAL_ERROR_HANDLING, true),
+    });
+  }
+
   getServiceEnv(serviceName: string): Observable<ServiceEnvStatus> {
     return this.http.get<ServiceEnvStatus>(`${API_BASE_URL}/services/${serviceName}/env`, {
       context: new HttpContext().set(SKIP_GLOBAL_ERROR_HANDLING, true),
