@@ -641,7 +641,9 @@ for f in composes:
     env = parse_env(env_path)
     text = open(f, errors='replace').read()
 
-    for m in re.finditer(r'^\s*-\s*"?\$\{([A-Z0-9_]+):-(\d+)\}:\d+', text, re.M):
+    # The optional ${HOST_GATEWAY_IP:-0.0.0.0}: prefix is the bind address of
+    # the no-login apps (hostGatewayBind); the port variable follows it.
+    for m in re.finditer(r'^\s*-\s*"?(?:\$\{HOST_GATEWAY_IP:-[^}]*\}:)?\$\{([A-Z0-9_]+):-(\d+)\}:\d+', text, re.M):
         var, default = m.group(1), int(m.group(2))
         if default < MANAGED_FLOOR:
             continue                      # deliberate protocol port, leave alone

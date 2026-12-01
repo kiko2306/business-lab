@@ -1,5 +1,5 @@
 
-# Last checked for a newer image: 2026-09-16 - bump this date (even with
+# Last checked for a newer image: 2026-12-01 - bump this date (even with
 # no other change) to force a re-pull on every machine that pulls this
 # commit; self-update only recreates an app whose apps/<name>/** changed
 # since its last deploy, so this is what moves a `latest`-tagged image
@@ -17,8 +17,11 @@ services:
     # GB (plan.md §300 B1). Switch back to `:latest` if Office/OCR is wanted.
     image: stirlingtools/stirling-pdf:latest-ultra-lite
     restart: unless-stopped
+    # No login of its own: bind to the Docker bridge gateway (HOST_GATEWAY_IP,
+    # written by the backend) so NPM still reaches it via host.docker.internal
+    # but another machine on the LAN cannot reach that address.
     ports:
-      - "${STIRLING_PDF_PORT:-10360}:8080"
+      - "${HOST_GATEWAY_IP:-0.0.0.0}:${STIRLING_PDF_PORT:-10360}:8080"
     environment:
       TZ: ${TZ:-UTC}
       # Cap the JVM heap so the container stays under mem_limit above. The

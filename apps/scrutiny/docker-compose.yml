@@ -1,4 +1,4 @@
-# Last checked for a newer image: 2026-09-16 - bump this date (even with
+# Last checked for a newer image: 2026-12-01 - bump this date (even with
 # no other change) to force a re-pull on every machine that pulls this
 # commit; self-update only recreates an app whose apps/<name>/** changed
 # since its last deploy, so this is what moves a `latest`-tagged image
@@ -25,8 +25,11 @@ services:
     # itself (an `.env`-driven override, like the rest of this file's
     # per-host values) — that would satisfy principle 2 without `privileged`.
     privileged: true
+    # No login of its own: bind to the Docker bridge gateway (HOST_GATEWAY_IP,
+    # written by the backend) so NPM still reaches it via host.docker.internal
+    # but another machine on the LAN cannot reach that address.
     ports:
-      - "${SCRUTINY_PORT:-10480}:8080"
+      - "${HOST_GATEWAY_IP:-0.0.0.0}:${SCRUTINY_PORT:-10480}:8080"
     environment:
       # SMART history is timestamped; without this it's all UTC. Inherited
       # from the dashboard-wide timezone (Settings).

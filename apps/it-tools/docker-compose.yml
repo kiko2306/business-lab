@@ -1,4 +1,4 @@
-# Last checked for a newer image: 2026-09-16 - bump this date (even with
+# Last checked for a newer image: 2026-12-01 - bump this date (even with
 # no other change) to force a re-pull on every machine that pulls this
 # commit; self-update only recreates an app whose apps/<name>/** changed
 # since its last deploy, so this is what moves a `latest`-tagged image
@@ -12,8 +12,11 @@ services:
     # auth, so a stale pin is harmless; bump deliberately.
     image: corentinth/it-tools:2024.10.22-7ca5933
     restart: unless-stopped
+    # No login of its own: bind to the Docker bridge gateway (HOST_GATEWAY_IP,
+    # written by the backend) so NPM still reaches it via host.docker.internal
+    # but another machine on the LAN cannot reach that address.
     ports:
-      - "${IT_TOOLS_PORT:-10490}:80"
+      - "${HOST_GATEWAY_IP:-0.0.0.0}:${IT_TOOLS_PORT:-10490}:80"
     labels:
       - "homepage.group=Development"
       - "homepage.name=IT Tools"

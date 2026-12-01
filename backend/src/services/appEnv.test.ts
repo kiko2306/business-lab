@@ -10,6 +10,8 @@ vi.mock('../utils/logger', () => ({
 // loadStatus now consults exposure + the global timezone (both hit the DB).
 vi.mock('./exposureEnv', () => ({ buildExposureEnvOverrides: vi.fn().mockResolvedValue({}) }));
 vi.mock('../utils/generalSettings', () => ({ getAppTimezone: vi.fn().mockResolvedValue('Europe/Lisbon') }));
+// HOST_GATEWAY_IP comes from the Docker bridge gateway lookup (needs Docker).
+vi.mock('../utils/network', () => ({ getHostGatewayIp: vi.fn().mockResolvedValue('172.17.0.1') }));
 
 import { buildExposureEnvOverrides } from './exposureEnv';
 import { ensureGeneratedSecrets, generateSecretFor, getServiceEnvStatus, saveServiceEnv } from './appEnv';
@@ -457,4 +459,73 @@ describe('generateSecretFor', () => {
       expect(v).not.toMatch(/["'`$\\ ]/);
     }
   });
+});
+
+// scrutiny, stirling-pdf and it-tools have no login of their own, so their
+// published port binds to the Docker bridge gateway (where NPM reaches them via
+// host.docker.internal) instead of all interfaces. The compose files read
+// ${HOST_GATEWAY_IP}; the backend must write it into the generated .env.
+describe('saveServiceEnv — HOST_GATEWAY_IP for no-login apps', () => {
+  let tmpDir: string;
+  let originalAppsDir: string | undefined;
+
+  const cases = [
+    { name: 'scrutiny', portKey: 'SCRUTINY_PORT', port: '10480' },
+    { name: 'stirling-pdf', portKey: 'STIRLING_PDF_PORT', port: '10360' },
+    { name: 'it-tools', portKey: 'IT_TOOLS_PORT', port: '10490' },
+  ];
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'appenv-gw-test-'));
+    originalAppsDir = process.env.APPS_DIR;
+    process.env.APPS_DIR = tmpDir;
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    if (originalAppsDir === undefined) {
+      delete process.env.APPS_DIR;
+    } else {
+      process.env.APPS_DIR = originalAppsDir;
+    }
+  });
+
+  function writeCompose(name: string, portKey: string, port: string): void {
+    fs.mkdirSync(path.join(tmpDir, name));
+    fs.writeFileSync(
+      path.join(tmpDir, name, 'compose.yaml'),
+      `services:\n  app:\n    ports:\n      - "\${HOST_GATEWAY_IP:-0.0.0.0}:\${${portKey}:-${port}}:80"\n`
+    );
+  }
+
+  for (const { name, portKey, port } of cases) {
+    it(`writes HOST_GATEWAY_IP=<gateway ip> into the generated .env of ${name}`, async () => {
+      writeCompose(name, portKey, port);
+      await saveServiceEnv(name, {});
+      const env = fs.readFileSync(path.join(tmpDir, name, '.env'), 'utf8');
+      expect(env).toMatch(/^HOST_GATEWAY_IP=172\.17\.0\.1$/m);
+    });
+  }
+
+  it('does not write HOST_GATEWAY_IP for an unrelated app', async () => {
+    writeCompose('vikunja', 'VIKUNJA_PORT', '10250');
+    await saveServiceEnv('vikunja', {});
+    const env = fs.readFileSync(path.join(tmpDir, 'vikunja', '.env'), 'utf8');
+    expect(env).not.toContain('HOST_GATEWAY_IP');
+  });
+});
+
+describe('compose files of the no-login apps', () => {
+  const repoRoot = path.resolve(__dirname, '../../..');
+
+  for (const [name, portKey] of [
+    ['scrutiny', 'SCRUTINY_PORT'],
+    ['stirling-pdf', 'STIRLING_PDF_PORT'],
+    ['it-tools', 'IT_TOOLS_PORT'],
+  ]) {
+    it(`${name} binds its published port to \${HOST_GATEWAY_IP:-0.0.0.0}`, () => {
+      const text = fs.readFileSync(path.join(repoRoot, 'apps', name, 'docker-compose.yml'), 'utf8');
+      expect(text).toContain('"${HOST_GATEWAY_IP:-0.0.0.0}:${' + portKey + ':-');
+    });
+  }
 });

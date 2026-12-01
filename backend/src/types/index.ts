@@ -187,6 +187,12 @@ export interface ServiceDefinition {
   // derives from the exposure hostname (e.g. Vaultwarden's DOMAIN, which has
   // to equal the public URL). The client never submits these.
   managedEnvKeys?: string[];
+  // The app has no login of its own, so its compose publishes the port as
+  // "${HOST_GATEWAY_IP:-0.0.0.0}:${<APP>_PORT}:<port>". NPM reaches apps via
+  // the Docker bridge gateway, which the LAN cannot reach. The backend writes
+  // HOST_GATEWAY_IP into the app's .env on every save and start; the key is
+  // managed and hidden from the config panel.
+  hostGatewayBind?: boolean;
   // Whether this service exposes a manageable admin account from the
   // dashboard (currently only Authelia's file-based users_database.yml —
   // see services/autheliaUsers.ts).

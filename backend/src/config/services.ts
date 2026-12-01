@@ -663,6 +663,7 @@ export const SERVICES: Record<string, ServiceDefinition> = {
   },
   'scrutiny': {
     name: 'scrutiny',
+    hostGatewayBind: true,
     label: 'Scrutiny',
     description: 'Hard drive SMART health and failure prediction',
     icon: 'disk',
@@ -682,6 +683,7 @@ export const SERVICES: Record<string, ServiceDefinition> = {
   },
   'it-tools': {
     name: 'it-tools',
+    hostGatewayBind: true,
     label: 'IT Tools',
     description: 'Offline box of developer and IT utilities',
     icon: 'tools',
@@ -1511,6 +1513,7 @@ export const SERVICES: Record<string, ServiceDefinition> = {
   },
   'stirling-pdf': {
     name: 'stirling-pdf',
+    hostGatewayBind: true,
     label: 'Stirling-PDF',
     description: 'Local PDF toolkit (merge, split, rotate, sign, compress)',
     icon: 'pdf',

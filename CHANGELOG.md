@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.43] — 2026-12-01
+
+### Security
+
+- Scrutiny, Stirling-PDF and IT-Tools are no longer reachable from the LAN without Authelia
+
 ## [0.173.42] — 2026-12-01
 
 ### Fixed

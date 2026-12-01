@@ -821,3 +821,9 @@ before anything is built.
       container name, publishing no host port at all. That changes the
       exposure code for every app, so weigh it on its own (audit Q4/Q6
       follow-up, 2026-12-01).
+- [ ] **Beta-test gateway-bound ports for scrutiny, stirling-pdf and it-tools (issue #16)**
+      On beta: start scrutiny, stirling-pdf and it-tools from the dashboard
+      and confirm their public URLs still load after the Authelia login.
+      Then, from another machine on the LAN, open `http://<host LAN IP>:<port>`
+      for each (ports in `docs/ports.md`); it must no longer answer. Also
+      confirm scrutiny still shows disk health.
