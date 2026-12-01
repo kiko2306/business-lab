@@ -89,6 +89,9 @@ something else already held the port — check the app's `.env` for the truth.
 
 `10180` is free: it was Home Assistant's before it moved to host networking.
 
+`crowdsec` and `tailscale` publish no host port: CrowdSec is reached only on
+the compose network, and Tailscale has no web UI.
+
 Samba is not in this list — it publishes SMB on `445` only (see the
 exceptions above), no `10xxx` port.
 

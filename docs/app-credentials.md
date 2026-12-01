@@ -199,7 +199,7 @@ Authelia for two logins.)
 
 ## Services with no web UI
 
-**CrowdSec**, **Tailscale**, **NetBird's routing peer** — no login, nothing
+**CrowdSec**, **Tailscale**, **ClamAV** (its clamd socket, for other apps), **NetBird's routing peer** — no login, nothing
 to expose. CrowdSec generates two: `CROWDSEC_BOUNCER_KEY` for the
 Cloudflare worker bouncer and `CROWDSEC_NGINX_BOUNCER_KEY` for the Lua
 bouncer inside Nginx Proxy Manager, kept separate so either can be revoked

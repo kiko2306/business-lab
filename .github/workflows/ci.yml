@@ -193,6 +193,7 @@ jobs:
       - run: bash scripts/test-bash-guards.sh
       - run: bash scripts/test-wetty-key.sh
       - run: bash scripts/test-start-perms.sh
+      - run: bash scripts/check-conventions.sh
 
   hotel-admin:
     # The Angular admin shell. Its theme is a generated copy of the
