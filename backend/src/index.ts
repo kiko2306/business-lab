@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { isSameOrigin } from './utils/corsOrigin';
+import { installProcessHandlers } from './utils/processHandlers';
 
 import authRouter from './routes/auth';
 import servicesRouter from './routes/services';
@@ -270,6 +271,9 @@ function startBackgroundWork(): void {
   startAuditLogPurgeSweeper();
   startHostLanIpRefresh();
 }
+
+// Once, at startup: a rejected background promise is logged, not fatal.
+installProcessHandlers();
 
 // The schema first, then the port. These used to be a dozen unawaited
 // `ensure*().catch(log)` calls with `app.listen` on the next line, so a request
