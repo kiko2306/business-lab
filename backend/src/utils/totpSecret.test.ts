@@ -56,4 +56,22 @@ describe('sealSecret / openSecret', () => {
     delete process.env.JWT_SECRET;
     expect(() => sealSecret(sample)).toThrow(/JWT_SECRET/);
   });
+
+  it('seals and opens under an explicit master, ignoring JWT_SECRET', () => {
+    process.env.JWT_SECRET = masterB;
+    const sealed = sealSecret(sample, masterA);
+    expect(openSecret(sealed, masterA)).toBe(sample);
+  });
+
+  it('refuses to open a value under a different explicit master', () => {
+    const sealed = sealSecret(sample, masterA);
+    expect(() => openSecret(sealed, masterB)).toThrow();
+  });
+
+  it('defaults the master to process.env.JWT_SECRET when none is passed', () => {
+    const sealed = sealSecret(sample);
+    expect(openSecret(sealed, masterA)).toBe(sample);
+    const sealedExplicit = sealSecret(sample, masterA);
+    expect(openSecret(sealedExplicit)).toBe(sample);
+  });
 });

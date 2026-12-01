@@ -18,8 +18,10 @@ const HKDF_INFO = 'homelab-totp-secret-v1';
 const FORMAT_TAG = 'v1';
 const IV_BYTES = 12;
 
-function deriveKey(): Buffer {
-  const master = process.env.JWT_SECRET;
+// `master` is explicit only when a backup restore re-seals values from the key
+// the archive was made under (#26); everything else uses the host's JWT_SECRET.
+function deriveKey(explicitMaster?: string): Buffer {
+  const master = explicitMaster || process.env.JWT_SECRET;
   if (!master) {
     throw new Error('JWT_SECRET is not set — cannot seal or open TOTP secrets');
   }
@@ -31,22 +33,22 @@ function deriveKey(): Buffer {
 }
 
 /** Encrypt a plaintext TOTP secret to the string stored in the DB. */
-export function sealSecret(plaintext: string): string {
+export function sealSecret(plaintext: string, master?: string): string {
   const iv = crypto.randomBytes(IV_BYTES);
-  const cipher = crypto.createCipheriv(ALGORITHM, deriveKey(), iv);
+  const cipher = crypto.createCipheriv(ALGORITHM, deriveKey(master), iv);
   const enc = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [FORMAT_TAG, iv.toString('base64url'), tag.toString('base64url'), enc.toString('base64url')].join(':');
 }
 
 /** Decrypt a value produced by sealSecret. Throws if it is malformed or tampered. */
-export function openSecret(sealed: string): string {
+export function openSecret(sealed: string, master?: string): string {
   const parts = sealed.split(':');
   if (parts.length !== 4 || parts[0] !== FORMAT_TAG) {
     throw new Error('Unrecognised sealed TOTP secret format');
   }
   const [, ivB64, tagB64, dataB64] = parts;
-  const decipher = crypto.createDecipheriv(ALGORITHM, deriveKey(), Buffer.from(ivB64, 'base64url'));
+  const decipher = crypto.createDecipheriv(ALGORITHM, deriveKey(master), Buffer.from(ivB64, 'base64url'));
   decipher.setAuthTag(Buffer.from(tagB64, 'base64url'));
   return Buffer.concat([decipher.update(Buffer.from(dataB64, 'base64url')), decipher.final()]).toString('utf8');
 }

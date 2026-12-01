@@ -28,7 +28,7 @@ export function isSecretSettingKey(key: string): boolean {
 
 // sealSecret's output shape. A plaintext token will not match, which is what
 // lets rows written before sealing keep working until sealStoredSecrets runs.
-const SEALED_SHAPE = /^v1:[\w-]+:[\w-]+:[\w-]+$/;
+export const SEALED_SHAPE = /^v1:[\w-]+:[\w-]+:[\w-]+$/;
 
 /**
  * The plaintext of a stored value. Legacy plaintext rows pass through; a sealed

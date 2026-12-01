@@ -37009,3 +37009,17 @@ The docs now give the dashboard action first and keep the two docker exec comman
 Along the way scripts/check.sh learned to pass extra arguments to the test runner (--include for ng test, a file filter for vitest), so a mid-ticket check runs one spec instead of the 600-test frontend suite. The full suite still runs before a commit.
 
 The route test first mocked the user's role as user, which has no capabilities at all (grants only narrow an admin), so it returned 403 in every case; the test now uses admin. Not verified on a host; the service only reads a file, so the beta item below carries the proof.
+
+## 985. Control-plane backup carries the sealing key (audit Q23, issue #26)
+
+ADR 0001 says the control-plane backup must carry the sealing key (JWT_SECRET) inside an encrypted archive, so a restore on new hardware can still open sealed values. The code did not match: createBackupArchive only ran tar -czf, there was no encryption and no passphrase, and restore never touched the key. Plan file: plans/26-backup-sealing-key.md.
+
+What landed. The archive is now backup-<timestamp>.tar.gz.enc: AES-256-GCM over the tar.gz, key from scrypt over the Kopia repository password (KOPIA_PASSWORD, read with readKopiaRepositoryPassword), with a BLCP1 magic, a random salt and IV. The archive holds sealing-key.json with the JWT_SECRET it was made under. Without Kopia installed the backup refuses to run rather than write an unencrypted archive that holds the key. On restore, the archive is decrypted, the dump loaded, and every sealed value (users.totp_secret and the secret settings rows) is opened with the archived key and re-sealed under the host's own key; sealSecret and openSecret gained an optional master argument for that. Old plain .tar.gz archives still restore. Listing and pruning accept .enc. The restore body moved from the route into restoreBackupArchive in services/backup.ts.
+
+Decisions, all taken with the user: reuse the Kopia password rather than a second secret, since its custody is already a contract term (§84.5) and one secret to keep is easier than two; re-seal under the host key rather than have the backend write JWT_SECRET into the root .env and restart, which would break the rule that only start.sh writes .env (cost: everyone signs in again after a restore); leave a fresh-host, pre-login restore entry point out of this ticket (new TODO item).
+
+Found on the way: restore passed settings.json values, which are stored sealed, through setSettings, which seals again, so a restored cloudflare_tunnel_token came back double-sealed and unreadable. settingsFromArchive now opens them first.
+
+Rejected in review: building the plaintext tar inside the payload temp dir with tar --exclude (untested against GNU tar's member names; it now goes in its own temp dir), and letting a damaged sealing-key.json throw JSON.parse's own error, whose message quotes the input and is logged by the route; it now throws a generic error. The success path of createBackupArchive and the full restore need pg_dump, psql and tar, so they have no unit test; the beta item below carries that proof.
+
+Also: CLAUDE.md and the commands rule advertised a backend build target that scripts/check.sh does not have, which sent a check job up the escalation chain; both now list the real targets.

@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.175.0] — 2026-12-01
+
+### Security
+
+- Control-plane backups are now encrypted with the Kopia repository password and carry the sealing key, so a restore on new hardware can open stored secrets; restore also no longer double-seals secret settings (#26).
+
 ## [0.174.0] — 2026-12-01
 
 ### Added

@@ -52,6 +52,15 @@ There are **two** backups, for different jobs:
   Download: `GET /api/backups/download/:fileName`
 - Covers the dashboard's Postgres plus a slice of its settings/users. Nothing
   to do with the managed apps.
+- The archive (`backup-<timestamp>.tar.gz.enc`) is encrypted with AES-256-GCM
+  under the **Kopia repository password**, and it carries the sealing key
+  (`JWT_SECRET`), so a restore on new hardware can still open the stored
+  secrets (2FA enrolments, tunnel token, mail passwords). Whoever holds the
+  Kopia password can unseal everything in it (`docs/adr/0001`). Kopia must be
+  installed before this backup can run.
+- A restore re-seals every stored secret under this host's own key, so
+  everyone signs in again afterwards. Older plain `.tar.gz` archives still
+  restore, without that step.
 
 ### Full Backup restore (manual, no dashboard flow yet)
 

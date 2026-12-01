@@ -2,8 +2,11 @@ import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 import { execFile, ExecFileOptions } from 'child_process';
+import crypto from 'crypto';
 import { query } from '../utils/database';
-import { setSettings } from '../utils/settingsStore';
+import { isSecretSettingKey, SEALED_SHAPE, setSettings } from '../utils/settingsStore';
+import { openSecret, sealSecret } from '../utils/totpSecret';
+import { readKopiaRepositoryPassword } from './kopiaTargetApply';
 
 export const BACKUP_DIR = path.join(process.cwd(), 'backups');
 
@@ -96,13 +99,61 @@ export async function ensureBackupDir(): Promise<void> {
   await fs.mkdir(BACKUP_DIR, { recursive: true });
 }
 
+// Encrypted archive layout (#26): magic, scrypt salt, GCM IV, GCM tag, ciphertext.
+const BACKUP_MAGIC = Buffer.from('BLCP1', 'ascii');
+const SALT_BYTES = 16;
+const IV_BYTES = 12;
+const TAG_BYTES = 16;
+const HEADER_BYTES = BACKUP_MAGIC.length + SALT_BYTES + IV_BYTES + TAG_BYTES;
+
+/** Encrypt a backup archive with AES-256-GCM under a key scrypt-derived from the passphrase. */
+export function encryptBackup(data: Buffer, passphrase: string): Buffer {
+  const salt = crypto.randomBytes(SALT_BYTES);
+  const iv = crypto.randomBytes(IV_BYTES);
+  const cipher = crypto.createCipheriv('aes-256-gcm', crypto.scryptSync(passphrase, salt, 32), iv);
+  const enc = Buffer.concat([cipher.update(data), cipher.final()]);
+  return Buffer.concat([BACKUP_MAGIC, salt, iv, cipher.getAuthTag(), enc]);
+}
+
+/** Reverse of encryptBackup. One generic error for every failure so nothing leaks. */
+export function decryptBackup(data: Buffer, passphrase: string): Buffer {
+  const fail = () => new Error('Backup archive could not be decrypted: wrong passphrase or damaged file');
+  if (data.length < HEADER_BYTES || !data.subarray(0, BACKUP_MAGIC.length).equals(BACKUP_MAGIC)) {
+    throw fail();
+  }
+  let offset = BACKUP_MAGIC.length;
+  const salt = data.subarray(offset, (offset += SALT_BYTES));
+  const iv = data.subarray(offset, (offset += IV_BYTES));
+  const tag = data.subarray(offset, (offset += TAG_BYTES));
+  try {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', crypto.scryptSync(passphrase, salt, 32), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data.subarray(offset)), decipher.final()]);
+  } catch {
+    throw fail();
+  }
+}
+
+function requireKopiaPassword(): string {
+  const password = readKopiaRepositoryPassword();
+  if (!password) {
+    throw new Error(
+      'The control-plane backup is encrypted with the Kopia repository password, so Kopia must be installed first.'
+    );
+  }
+  return password;
+}
+
 /**
- * Dump the database, a filtered slice of settings, and user metadata into a
- * single .tar.gz under BACKUP_DIR. Shared by the manual "Backup Settings"
- * route and the scheduled backup check.
+ * Dump the database, a filtered slice of settings, user metadata and the
+ * sealing key into one encrypted .tar.gz.enc under BACKUP_DIR. Shared by the
+ * manual "Backup Settings" route and the scheduled backup check. The plaintext
+ * tar.gz only ever exists in the temp dir, never in BACKUP_DIR.
  */
 export async function createBackupArchive(): Promise<string> {
+  const passphrase = requireKopiaPassword();
   let tmpDir = '';
+  let outDir = '';
   try {
     await ensureBackupDir();
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'homelab-backup-'));
@@ -126,11 +177,144 @@ export async function createBackupArchive(): Promise<string> {
     const usersResult = await query('SELECT id, username, is_setup_complete, created_at FROM users ORDER BY id ASC');
     await fs.writeFile(usersPath, JSON.stringify(usersResult.rows, null, 2), 'utf8');
 
-    const fileName = `backup-${new Date().toISOString().replace(/[:.]/g, '-')}.tar.gz`;
-    const archivePath = path.join(BACKUP_DIR, fileName);
-    await runCommand('tar', ['-czf', archivePath, '-C', tmpDir, '.']);
+    // Lets a restore on a host with a different JWT_SECRET re-seal the secrets.
+    await fs.writeFile(
+      path.join(tmpDir, 'sealing-key.json'),
+      JSON.stringify({ jwtSecret: process.env.JWT_SECRET }),
+      { encoding: 'utf8', mode: 0o600 }
+    );
+
+    // The plaintext tar is built outside the payload dir so tar never archives
+    // itself, and outside BACKUP_DIR so no unencrypted copy is ever left there.
+    outDir = await fs.mkdtemp(path.join(os.tmpdir(), 'homelab-backup-out-'));
+    const plainTar = path.join(outDir, 'archive.tar.gz');
+    await runCommand('tar', ['-czf', plainTar, '-C', tmpDir, '.']);
+    const encrypted = encryptBackup(await fs.readFile(plainTar), passphrase);
+
+    const fileName = `backup-${new Date().toISOString().replace(/[:.]/g, '-')}.tar.gz.enc`;
+    await fs.writeFile(path.join(BACKUP_DIR, fileName), encrypted, { mode: 0o600 });
 
     return fileName;
+  } finally {
+    for (const dir of [tmpDir, outDir]) {
+      if (dir) {
+        await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+      }
+    }
+  }
+}
+
+/**
+ * Re-seal every sealed value (users.totp_secret, secret settings rows) from the
+ * key the archive was made under to this host's JWT_SECRET. A row that does not
+ * open with the old key is left alone.
+ */
+export async function resealSecrets(oldMaster: string): Promise<void> {
+  if (oldMaster === process.env.JWT_SECRET) {
+    return;
+  }
+  const reseal = (value: unknown): string | null => {
+    if (typeof value !== 'string' || !SEALED_SHAPE.test(value)) return null;
+    try {
+      return sealSecret(openSecret(value, oldMaster));
+    } catch {
+      return null;
+    }
+  };
+
+  const users = await query<{ id: number; totp_secret: string }>(
+    'SELECT id, totp_secret FROM users WHERE totp_secret IS NOT NULL'
+  );
+  for (const row of users.rows) {
+    const sealed = reseal(row.totp_secret);
+    if (sealed) {
+      await query('UPDATE users SET totp_secret = $1 WHERE id = $2', [sealed, row.id]);
+    }
+  }
+
+  const settings = await query<{ key: string; value: string }>('SELECT key, value FROM settings');
+  for (const row of settings.rows) {
+    if (!isSecretSettingKey(row.key)) continue;
+    const sealed = reseal(row.value);
+    if (sealed) {
+      await query('UPDATE settings SET value = $1 WHERE key = $2', [sealed, row.key]);
+    }
+  }
+}
+
+/**
+ * Turn the archived settings.json rows into the plaintext map setSettings
+ * expects. Secret values come out of the archive sealed (under the old key), so
+ * they are opened here and setSettings seals them once, under the current key.
+ */
+export function settingsFromArchive(entries: unknown[], oldMaster: string): Record<string, string> {
+  const restored: Record<string, string> = {};
+  for (const entry of entries) {
+    const { key, value } = (entry ?? {}) as { key?: unknown; value?: unknown };
+    if (typeof key !== 'string' || !/^[a-z0-9_]+$/.test(key)) {
+      continue;
+    }
+    const text = String(value ?? '').slice(0, 4096);
+    if (isSecretSettingKey(key) && SEALED_SHAPE.test(text)) {
+      try {
+        restored[key] = openSecret(text, oldMaster || undefined);
+      } catch {
+        // Not openable with the archived key: drop it rather than store garbage.
+      }
+      continue;
+    }
+    restored[key] = text;
+  }
+  return restored;
+}
+
+/**
+ * Restore a control-plane archive: decrypt (.enc), extract, load the dump,
+ * re-seal secrets from the archived key, then apply settings.json.
+ */
+export async function restoreBackupArchive(fileName: string, backupPath: string): Promise<void> {
+  let tmpDir = '';
+  try {
+    await fs.access(backupPath);
+    const pgEnv = pgConnectionEnv();
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'homelab-restore-'));
+
+    let tarPath = backupPath;
+    if (fileName.endsWith('.enc')) {
+      const passphrase = requireKopiaPassword();
+      tarPath = path.join(tmpDir, 'archive.tar.gz');
+      await fs.writeFile(tarPath, decryptBackup(await fs.readFile(backupPath), passphrase), { mode: 0o600 });
+    }
+    const extractDir = path.join(tmpDir, 'extracted');
+    await fs.mkdir(extractDir);
+    await runCommand('tar', ['-xzf', tarPath, '-C', extractDir]);
+
+    await runCommand('psql', ['--dbname', pgEnv.PGDATABASE as string, '-f', path.join(extractDir, 'database.sql')], {
+      env: pgEnv,
+    });
+
+    let oldMaster = process.env.JWT_SECRET ?? '';
+    const keyRaw = await fs.readFile(path.join(extractDir, 'sealing-key.json'), 'utf8').catch(() => null);
+    if (keyRaw !== null) {
+      let archived: unknown;
+      try {
+        archived = (JSON.parse(keyRaw) as { jwtSecret?: unknown }).jwtSecret;
+      } catch {
+        // JSON.parse quotes the bad input in its message, and the route logs
+        // the message: a generic error keeps the key out of the logs.
+        throw new Error('Backup archive has an unreadable sealing-key.json');
+      }
+      if (typeof archived === 'string' && archived) {
+        oldMaster = archived;
+      }
+      await resealSecrets(oldMaster);
+    }
+
+    const settingsRaw = await fs.readFile(path.join(extractDir, 'settings.json'), 'utf8').catch(() => '[]');
+    const settings = JSON.parse(settingsRaw);
+    if (Array.isArray(settings)) {
+      await setSettings(settingsFromArchive(settings, oldMaster));
+    }
   } finally {
     if (tmpDir) {
       await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
@@ -147,7 +331,7 @@ export async function pruneOldBackups(retentionCount: number): Promise<string[]>
   const entries = await fs.readdir(BACKUP_DIR, { withFileTypes: true });
   const files = await Promise.all(
     entries
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.tar.gz'))
+      .filter((entry) => entry.isFile() && (entry.name.endsWith('.tar.gz') || entry.name.endsWith('.tar.gz.enc')))
       .map(async (entry) => {
         const fullPath = path.join(BACKUP_DIR, entry.name);
         const stat = await fs.stat(fullPath);

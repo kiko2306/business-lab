@@ -2,7 +2,6 @@ import { Router, Request, Response } from 'express';
 import { dumpAllAppDatabases } from '../services/appDumps';
 import fs from 'fs/promises';
 import path from 'path';
-import os from 'os';
 import { writeAuditLog } from '../utils/audit';
 import { schemas, validateBody, validateParams } from '../middleware/validation';
 import logger from '../utils/logger';
@@ -12,10 +11,9 @@ import {
   ensureBackupDir,
   getBackupScheduleConfig,
   getLastAppDataDump,
-  pgConnectionEnv,
   pruneOldBackups,
   resolveBackupPath,
-  runCommand,
+  restoreBackupArchive,
   safeBackupFileName,
   saveBackupScheduleConfig,
 } from '../services/backup';
@@ -24,7 +22,6 @@ import { restoreAppFromSnapshot } from '../services/snapshotRestore';
 import { runAppDataBackup } from '../services/backupScheduler';
 import { getBackupProgress } from '../services/backupProgress';
 import { readAppEnvValue } from '../services/appEnv';
-import { setSettings } from '../utils/settingsStore';
 
 const router = Router();
 
@@ -34,7 +31,7 @@ router.get('/', async (_req: Request, res: Response) => {
     const entries = await fs.readdir(BACKUP_DIR, { withFileTypes: true });
     const files = await Promise.all(
       entries
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.tar.gz'))
+        .filter((entry) => entry.isFile() && (entry.name.endsWith('.tar.gz') || entry.name.endsWith('.tar.gz.enc')))
         .map(async (entry) => {
           const fullPath = path.join(BACKUP_DIR, entry.name);
           const stat = await fs.stat(fullPath);
@@ -271,7 +268,6 @@ router.get('/download/:fileName', validateParams(schemas.backupDownloadParams), 
 router.post('/restore', validateBody(schemas.backupRestore), async (req: Request, res: Response) => {
   const userId = req.user!.id;
   const fileName = req.body.fileName;
-  let tmpDir = '';
 
   if (!safeBackupFileName(fileName)) {
     return res.status(400).json({ error: 'Invalid backup name.' });
@@ -284,28 +280,7 @@ router.post('/restore', validateBody(schemas.backupRestore), async (req: Request
   }
 
   try {
-    await fs.access(backupPath);
-    const pgEnv = pgConnectionEnv();
-
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'homelab-restore-'));
-    await runCommand('tar', ['-xzf', backupPath, '-C', tmpDir]);
-
-    const sqlPath = path.join(tmpDir, 'database.sql');
-    await runCommand('psql', ['--dbname', pgEnv.PGDATABASE as string, '-f', sqlPath], { env: pgEnv });
-
-    const settingsPath = path.join(tmpDir, 'settings.json');
-    const settingsRaw = await fs.readFile(settingsPath, 'utf8').catch(() => '[]');
-    const settings = JSON.parse(settingsRaw);
-    if (Array.isArray(settings)) {
-      const restored: Record<string, string> = {};
-      for (const entry of settings) {
-        if (typeof entry.key !== 'string' || !/^[a-z0-9_]+$/.test(entry.key)) {
-          continue;
-        }
-        restored[entry.key] = String(entry.value ?? '').slice(0, 4096);
-      }
-      await setSettings(restored);
-    }
+    await restoreBackupArchive(fileName, backupPath);
 
     await writeAuditLog({ userId, action: 'backup_restore', resource: fileName, result: 'success' });
     return res.json({ message: 'Backup restored successfully.' });
@@ -313,10 +288,6 @@ router.post('/restore', validateBody(schemas.backupRestore), async (req: Request
     await writeAuditLog({ userId, action: 'backup_restore', resource: fileName, result: 'failure' });
     logger.error('Backup restore failed', { error: (error as Error).message, userId, fileName });
     return res.status(500).json({ error: 'Unable to restore backup.' });
-  } finally {
-    if (tmpDir) {
-      await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
-    }
   }
 });
 

@@ -294,6 +294,26 @@ bump. Delete the item when its fixes land (a fix still needing a `beta` look get
 
 ### Exposure and platform
 
+- [ ] **Beta: encrypted control-plane backup round trip (plan.md §985, #26).**
+      On `beta`, with Kopia installed: Backups page → Backup Settings. Check
+      that only a `backup-*.tar.gz.enc` file appears in the backups list (no
+      plain `.tar.gz`), and that the file does not start with gzip bytes
+      (`head -c 5` shows `BLCP1`). Restore it from the same page: the restore
+      succeeds, 2FA login still works for an enrolled user, and the tunnel and
+      mail settings still show as configured. Then the fresh-host half: on a
+      second clone with a new `JWT_SECRET` and the same `KOPIA_PASSWORD`, copy
+      the `.enc` file into `backups/`, restore, and check the same three
+      things. Also check the backend log for the restore lines: no key or
+      settings value may appear. With Kopia removed, Backup Settings must fail
+      with the "Kopia must be installed first" message.
+- [ ] **Fresh-host control-plane restore from the dashboard (#26 follow-up).**
+      Today a restore only takes a file already in `backups/`, behind login.
+      A new host needs a way to upload a `.tar.gz.enc` archive and restore it
+      in the UI (principle 2: no copying files by hand), ideally from the
+      first-run setup screen before an admin exists, and to enter the Kopia
+      password there when Kopia is not yet installed. Needs a grill first:
+      where the entry point lives, and how it is protected before first login.
+
 - [ ] **Beta-test the edge check before a NetBird restart (plan.md §961)** — on
       `beta`, after the update restarts the backend. During an evening
       Cloudflare slowdown (Kuma Down/Up for the public monitors, or `curl -w
