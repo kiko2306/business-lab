@@ -15,7 +15,7 @@
 
 import { exec } from 'child_process';
 import { resolveComposeFile } from '../config/services';
-import { composeRunCommand } from './composeRun';
+import { runComposeScript } from './composeScript';
 
 const SAMBA_SERVICE = 'samba';
 const SMB_CONF_PATH = '/etc/samba/smb.conf';
@@ -62,11 +62,10 @@ export async function setSambaAccountEnabled(username: string, enabled: boolean)
   }
 
   const flag = enabled ? '-e' : '-d';
-  const command = composeRunCommand(resolved, `--entrypoint /bin/sh samba -c "smbpasswd ${flag} -c ${SMB_CONF_PATH} ${username}"`);
-
-  return new Promise((resolve) => {
-    exec(command, { timeout: 30_000, maxBuffer: 1024 * 1024 }, (error) => {
-      resolve(!error);
-    });
-  });
+  const result = await runComposeScript(
+    resolved,
+    `--entrypoint /bin/sh samba -c "smbpasswd ${flag} -c ${SMB_CONF_PATH} ${username}"`,
+    { timeoutMs: 30_000, maxBuffer: 1024 * 1024 }
+  );
+  return result.ok;
 }

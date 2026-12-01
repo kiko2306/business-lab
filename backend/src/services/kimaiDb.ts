@@ -23,9 +23,9 @@
  * session-bound state, so there's nothing a direct write could break.
  */
 
-import { exec } from 'child_process';
 import { resolveComposeFile } from '../config/services';
-import { composeRunCommand, pipedScript } from './composeRun';
+import { pipedScript } from './composeRun';
+import { runComposeScript } from './composeScript';
 
 const KIMAI_SERVICE = 'kimai';
 
@@ -62,21 +62,9 @@ export async function runKimaiDbScript(
 
   const script = ['<?php', ...CONNECT_PREAMBLE, ...phpBody].join('\n');
   const passFlags = (opts.passEnv ?? []).map((name) => `-e ${name}`).join(' ');
-  const command = composeRunCommand(resolved, `${passFlags} --entrypoint /bin/sh kimai -c "${pipedScript(script, 'php')}"`);
+  const args = `${passFlags} --entrypoint /bin/sh kimai -c "${pipedScript(script, 'php')}"`;
 
-  return new Promise((resolve) => {
-    exec(
-      command,
-      { timeout: opts.timeoutMs ?? 60_000, maxBuffer: 4 * 1024 * 1024, env: opts.env ?? process.env },
-      (error, stdout, stderr) => {
-        if (error) {
-          resolve({ ok: false, output: (stderr?.toString() || error.message).trim() });
-          return;
-        }
-        resolve({ ok: true, output: stdout.toString().trim() });
-      }
-    );
-  });
+  return runComposeScript(resolved, args, { env: opts.env, timeoutMs: opts.timeoutMs ?? 60_000 });
 }
 
 export type KimaiReconcileAdminResult = 'synced' | 'unchanged' | 'not-found' | 'failed';

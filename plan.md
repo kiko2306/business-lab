@@ -36899,3 +36899,12 @@ Rejected: rewriting the code comments in three `theme.css` files — anchors fix
 - Readers and writers updated: `.claude/hooks/session-summary.sh`, `scripts/test-session-summary.sh`, `CLAUDE.md`, `.claude/rules/workflow-details.md`. `scripts/bump-version.sh` only edits the README version line, so it needed no change.
 - Why: audit decision Q51 (`plans/audit-questions.md`). README stays a product page; the 795-line work queue no longer sits inside it. Hook still lists 2 agent-actionable items and counts 68 host-verify items.
 - Test: `scripts/test-session-summary.sh` was pointed at `TODO.md` first and failed (file missing), then passed after the move.
+
+## 964. One runComposeScript() helper for the one-off compose runs
+
+- Issue #11 (audit §6). Six services each hand-rolled the same `exec` of `docker compose run`: `itflowDb.ts`, `kimaiDb.ts`, `nextcloudOcc.ts` (identical), and `docusealDb.ts`, `paperlessUsers.ts`, `sambaExec.ts` (variants).
+- New `backend/src/services/composeScript.ts`: `runComposeScript(resolved, args, { env, timeoutMs, maxBuffer })` returns `{ ok, output }` and never throws. Defaults: 60 s timeout, 4 MiB buffer, `process.env`. Callers keep their own timeouts (nextcloud 180 s, paperless 120 s, samba 30 s with a 1 MiB buffer).
+- A script killed by the timeout now reports `timed out after Ns` in every caller, instead of the generic "Command failed".
+- Callers keep their own not-installed checks, args, stdout parsing and return shapes (`null` for docuseal, boolean for samba, log lines for paperless). The paperless failure log now carries stderr when there is any, not only the error message.
+- Not touched: `recreateSambaContainer` in `sambaExec.ts` runs `up -d`, not `run`, so it stays as is.
+- Test first: `composeScript.test.ts` (6 tests) failed on the missing module, then passed. The six existing caller tests pass unchanged. Backend: 1573 tests before, 1579 after; typecheck clean.

@@ -19,9 +19,9 @@
  * up`), skip re-waiting on its healthcheck.
  */
 
-import { exec } from 'child_process';
 import { resolveComposeFile } from '../config/services';
-import { composeRunCommand, pipedScript } from './composeRun';
+import { pipedScript } from './composeRun';
+import { runComposeScript } from './composeScript';
 
 const ITFLOW_SERVICE = 'itflow';
 const CONFIG_PATH = '/var/www/localhost/htdocs/config.php';
@@ -50,19 +50,7 @@ export async function runItflowDbScript(
 
   const script = ['<?php', `require '${CONFIG_PATH}';`, ...phpBody].join('\n');
   const passFlags = (opts.passEnv ?? []).map((name) => `-e ${name}`).join(' ');
-  const command = composeRunCommand(resolved, `${passFlags} --entrypoint /bin/sh itflow -c "${pipedScript(script, 'php')}"`);
+  const args = `${passFlags} --entrypoint /bin/sh itflow -c "${pipedScript(script, 'php')}"`;
 
-  return new Promise((resolve) => {
-    exec(
-      command,
-      { timeout: opts.timeoutMs ?? 60_000, maxBuffer: 4 * 1024 * 1024, env: opts.env ?? process.env },
-      (error, stdout, stderr) => {
-        if (error) {
-          resolve({ ok: false, output: (stderr?.toString() || error.message).trim() });
-          return;
-        }
-        resolve({ ok: true, output: stdout.toString().trim() });
-      }
-    );
-  });
+  return runComposeScript(resolved, args, { env: opts.env, timeoutMs: opts.timeoutMs ?? 60_000 });
 }

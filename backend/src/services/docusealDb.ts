@@ -34,9 +34,9 @@
  * environment variables, never interpolated into the script text.
  */
 
-import { exec } from 'child_process';
 import { resolveComposeFile } from '../config/services';
-import { composeRunCommand, pipedScript } from './composeRun';
+import { pipedScript } from './composeRun';
+import { runComposeScript } from './composeScript';
 
 const DOCUSEAL_SERVICE = 'docuseal';
 const RAILS_BIN = '/app/bin/rails';
@@ -49,16 +49,12 @@ async function runDocusealRailsScript(script: string, passEnv: string[], env: No
   }
 
   const passFlags = passEnv.map((name) => `-e ${name}`).join(' ');
-  const command = composeRunCommand(
+  const result = await runComposeScript(
     resolved,
-    `${passFlags} --entrypoint /bin/sh docuseal -c "${pipedScript(script, `${RAILS_BIN} runner -`)}"`
+    `${passFlags} --entrypoint /bin/sh docuseal -c "${pipedScript(script, `${RAILS_BIN} runner -`)}"`,
+    { env }
   );
-
-  return new Promise((resolve) => {
-    exec(command, { timeout: 60_000, maxBuffer: 4 * 1024 * 1024, env }, (error, stdout) => {
-      resolve(error ? null : stdout.toString().trim());
-    });
-  });
+  return result.ok ? result.output : null;
 }
 
 export type DocusealSetPasswordResult = 'updated' | 'not-found' | 'failed';

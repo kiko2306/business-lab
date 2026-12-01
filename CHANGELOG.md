@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.35] — 2026-12-01
+
+### Changed
+
+- One shared helper runs one-off compose scripts, with a clear timeout message
+
 ## [0.173.34] — 2026-10-21
 
 ### Fixed

@@ -21,10 +21,10 @@
  * constraint as docusealDb.ts. Names travel via `-e`, never in the script text.
  */
 
-import { exec } from 'child_process';
 import logger from '../utils/logger';
 import { resolveComposeFile } from '../config/services';
-import { composeRunCommand, pipedScript } from './composeRun';
+import { pipedScript } from './composeRun';
+import { runComposeScript } from './composeScript';
 import { getAutheliaAdminUser, listAutheliaUsernames } from './autheliaUsers';
 
 export const PAPERLESS_SERVICE = 'paperless';
@@ -64,26 +64,19 @@ export async function reconcilePaperlessUsers(serviceName: string): Promise<void
     return;
   }
 
-  const command = composeRunCommand(
+  const result = await runComposeScript(
     resolved,
     `-e PAPERLESS_FANOUT_ADMIN -e PAPERLESS_FANOUT_USERS --entrypoint /bin/sh paperless-ngx ` +
-      `-c "cd /usr/src/paperless/src && ${pipedScript(SCRIPT, 'python3 manage.py shell')}"`
-  );
-
-  await new Promise<void>((resolve) => {
-    exec(
-      command,
-      { timeout: 120_000, env: {
-          ...process.env,
-          PAPERLESS_FANOUT_ADMIN: admin,
-          PAPERLESS_FANOUT_USERS: JSON.stringify(listAutheliaUsernames().filter((name) => name !== admin)),
-        },
+      `-c "cd /usr/src/paperless/src && ${pipedScript(SCRIPT, 'python3 manage.py shell')}"`,
+    {
+      timeoutMs: 120_000,
+      env: {
+        ...process.env,
+        PAPERLESS_FANOUT_ADMIN: admin,
+        PAPERLESS_FANOUT_USERS: JSON.stringify(listAutheliaUsernames().filter((name) => name !== admin)),
       },
-      (error, stdout) => {
-        if (error) logger.warn('Paperless user provisioning failed', { error: error.message });
-        else if (stdout.toString().includes('done')) logger.info('Paperless: Authelia users provisioned', { admin });
-        resolve();
-      }
-    );
-  });
+    }
+  );
+  if (!result.ok) logger.warn('Paperless user provisioning failed', { error: result.output });
+  else if (result.output.includes('done')) logger.info('Paperless: Authelia users provisioned', { admin });
 }

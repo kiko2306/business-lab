@@ -16,9 +16,9 @@
  * ensureHomeAssistantHacs.
  */
 
-import { exec } from 'child_process';
 import { resolveComposeFile } from '../config/services';
-import { composeRunCommand, pipedScript } from './composeRun';
+import { pipedScript } from './composeRun';
+import { runComposeScript } from './composeScript';
 
 const NEXTCLOUD_SERVICE = 'nextcloud';
 
@@ -62,22 +62,7 @@ export async function runNextcloudOccScript(
 
   const script = ['set -e', 'cd /var/www/html', ...WAIT_FOR_OCC, ...bodyLines].join('\n');
   const passFlags = (opts.passEnv ?? []).map((name) => `-e ${name}`).join(' ');
-  const command = composeRunCommand(
-    resolved,
-    `--user www-data ${passFlags} --entrypoint /bin/sh nextcloud -c "${pipedScript(script, '/bin/sh')}"`
-  );
+  const args = `--user www-data ${passFlags} --entrypoint /bin/sh nextcloud -c "${pipedScript(script, '/bin/sh')}"`;
 
-  return new Promise((resolve) => {
-    exec(
-      command,
-      { timeout: opts.timeoutMs ?? 180_000, maxBuffer: 4 * 1024 * 1024, env: opts.env ?? process.env },
-      (error, stdout, stderr) => {
-        if (error) {
-          resolve({ ok: false, output: (stderr?.toString() || error.message).trim() });
-          return;
-        }
-        resolve({ ok: true, output: stdout.toString().trim() });
-      }
-    );
-  });
+  return runComposeScript(resolved, args, { env: opts.env, timeoutMs: opts.timeoutMs ?? 180_000 });
 }
