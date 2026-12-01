@@ -83,7 +83,42 @@ export function uniqueViolation(error: unknown): 'username' | 'email' | null {
   if (constraint === USERS_EMAIL_UNIQUE_INDEX) {
     return 'email';
   }
-  return constraint === 'users_username_key' ? 'username' : null;
+  return constraint === 'users_username_key' || constraint === USERS_USERNAME_UNIQUE_INDEX ? 'username' : null;
+}
+
+/** The unique index on `lower(users.username)` — see `ensureUsernameCaseInsensitive`. */
+export const USERS_USERNAME_UNIQUE_INDEX = 'users_username_lower_unique_idx';
+
+type QueryFn = (sql: string) => Promise<{ rows: unknown[] }>;
+
+/** Usernames that exist more than once when case is ignored. */
+export async function findUsernameCaseClashes(run: QueryFn = query): Promise<{ name: string; n: number }[]> {
+  const result = await run(
+    `SELECT lower(username) AS name, COUNT(*)::int AS n
+     FROM users GROUP BY lower(username) HAVING COUNT(*) > 1`
+  );
+  return result.rows as { name: string; n: number }[];
+}
+
+/**
+ * Usernames are unique ignoring case (audit Q12). Unlike the email index this
+ * one refuses loudly: which of two accounts keeps a name is not a guess the
+ * code may make, so with clashes present it throws an error naming them and
+ * creates nothing. The boot step logs it by name (startup.ts) and the
+ * route-level checks of the older case-sensitive constraint still apply.
+ */
+export async function ensureUsernameCaseInsensitive(run: QueryFn = query): Promise<void> {
+  const clashes = await findUsernameCaseClashes(run);
+  if (clashes.length) {
+    throw new Error(
+      'Cannot make usernames case-insensitive: these usernames exist more than once ignoring case, ' +
+        'and one account must be renamed or removed first: ' +
+        clashes.map((c) => `${c.name} (${c.n})`).join(', ')
+    );
+  }
+  await run(
+    `CREATE UNIQUE INDEX IF NOT EXISTS ${USERS_USERNAME_UNIQUE_INDEX} ON users (lower(username))`
+  );
 }
 
 /**

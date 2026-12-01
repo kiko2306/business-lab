@@ -20,6 +20,7 @@ import {
   ensureTotpSchema,
   ensureUserAppAccessSchema,
   ensureUserEmailUnique,
+  ensureUsernameCaseInsensitive,
   ensureUserInvitationsSchema,
   ensureUserRolesTable,
   dropServiceExposureAutheliaColumn,
@@ -49,7 +50,7 @@ const SCHEMA_STEPS: SchemaStep[] = [
   { label: 'ensure the role model', run: () => ensureUserRolesTable().then(ensureRoleModelReshape) },
   {
     label: 'ensure the user app-access / invitations schema',
-    run: () => ensureUserAppAccessSchema().then(ensureUserInvitationsSchema).then(ensureUserEmailUnique),
+    run: () => ensureUserAppAccessSchema().then(ensureUserInvitationsSchema).then(ensureUserEmailUnique).then(() => ensureUsernameCaseInsensitive()),
   },
   {
     label: 'ensure the service_exposure table',

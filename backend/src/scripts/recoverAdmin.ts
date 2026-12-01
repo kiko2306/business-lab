@@ -99,7 +99,7 @@ async function resetPassword(): Promise<void> {
   const passwordHash = await hashPassword(password);
 
   const { rows } = await query<{ id: number }>(
-    'UPDATE users SET password_hash = $2 WHERE username = $1 RETURNING id',
+    'UPDATE users SET password_hash = $2 WHERE lower(username) = lower($1) RETURNING id',
     [username, passwordHash]
   );
   if (rows.length === 0) {
@@ -139,7 +139,7 @@ async function resetPassword(): Promise<void> {
 async function createAdmin(): Promise<void> {
   const { username, password } = parseCredentials(process.env);
 
-  const existing = await query<{ id: number }>('SELECT id FROM users WHERE username = $1', [username]);
+  const existing = await query<{ id: number }>('SELECT id FROM users WHERE lower(username) = lower($1)', [username]);
   if (existing.rows.length > 0) {
     throw new Error(`User "${username}" already exists — use "reset-password" instead.`);
   }
@@ -169,7 +169,7 @@ async function disableTotp(): Promise<void> {
   const username = parseUsername(process.env);
 
   const { rows } = await query<{ id: number; totp_enabled: boolean }>(
-    'SELECT id, totp_enabled FROM users WHERE username = $1',
+    'SELECT id, totp_enabled FROM users WHERE lower(username) = lower($1)',
     [username]
   );
   if (rows.length === 0) {

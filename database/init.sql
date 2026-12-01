@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS users (
     id                SERIAL PRIMARY KEY,
-    username          VARCHAR(100) NOT NULL UNIQUE,
+    username          VARCHAR(100) NOT NULL,
     -- Nullable: a dashboard-invited account (plan.md §158) has no password
     -- until the invitee follows the emailed set-password link. Such an
     -- account is "inactive" and cannot log in. /setup and recovery still
@@ -34,6 +34,12 @@ CREATE TABLE IF NOT EXISTS users (
 -- what ensureUserEmailUnique() adds to an existing database.
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique_idx
     ON users (lower(email)) WHERE email IS NOT NULL;
+
+-- Usernames are unique ignoring case (audit Q12); the stored case is kept for
+-- display. Matches what ensureUsernameCaseInsensitive() adds to an existing
+-- database.
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique_idx
+    ON users (lower(username));
 
 -- Single-use TOTP recovery codes: only the SHA-256 hash is kept. Replaced
 -- wholesale on (re-)enrolment; a row's used_at is stamped when it is redeemed.

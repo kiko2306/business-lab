@@ -288,7 +288,7 @@ router.post('/login', authLimiter, validateBody(schemas.authLogin), async (req: 
 
   try {
     const result = await query<UserRow>(
-      'SELECT id, username, email, password_hash, totp_enabled FROM users WHERE username = $1',
+      'SELECT id, username, email, password_hash, totp_enabled FROM users WHERE lower(username) = lower($1)',
       [username]
     );
     const user = result.rows[0];

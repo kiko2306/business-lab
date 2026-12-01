@@ -59,7 +59,7 @@ router.post('/reset-admin-password', validateBody(schemas.recoveryResetAdminPass
       // scripts/recoverAdmin.ts does: a recovery reset means the old password
       // (and any session minted with it) is no longer trusted.
       `WITH updated AS (
-         UPDATE users SET password_hash = $2 WHERE username = $1 RETURNING id
+         UPDATE users SET password_hash = $2 WHERE lower(username) = lower($1) RETURNING id
        ), revoked AS (
          UPDATE refresh_tokens SET revoked = TRUE
          WHERE user_id IN (SELECT id FROM updated) AND revoked = FALSE
