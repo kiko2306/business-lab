@@ -94,9 +94,21 @@ describe('reconcileExposureDrift', () => {
     // audit_logs FK rejects a fake numeric id, §441).
     expect(exposure.provisionServiceIfEnabled).toHaveBeenCalledWith('nextcloud', null);
     // samba is not exposable (attempted:false) — not counted.
-    expect(summary).toEqual({ checked: 2, reconciled: 2, failed: [], notRunning: [] });
+    expect(summary).toEqual({ checked: 2, reconciled: 2, failed: [], notRunning: [], secondaryHostnames: [] });
     expect(audit.writeAuditLog).not.toHaveBeenCalled();
     expect(homepage.regenerateHomepageServices).toHaveBeenCalledOnce();
+  });
+
+  // Issue #44 (Q36): the summary named only primary hostnames, so a pass said
+  // nothing about e.g. `nextcloud:api`, which has its own NPM host and tunnel route.
+  it('lists an app\'s secondary hostnames in the summary, beside the primary', async () => {
+    exposure.getServiceExposureRow.mockImplementation(async (key: string) => ({
+      status: 'provisioned',
+      last_error: null,
+      hostname: key === 'nextcloud:api' ? 'api.example.com' : `${key}.example.com`,
+    }));
+    const summary = await reconcileExposureDrift();
+    expect(summary?.secondaryHostnames).toEqual([{ service: 'nextcloud:api', hostname: 'api.example.com' }]);
   });
 
   it('re-asserts Uptime Kuma\'s monitors each pass, but only while Kuma is running', async () => {
@@ -149,6 +161,7 @@ describe('reconcileExposureDrift', () => {
       reconciled: 1,
       failed: [{ service: 'vaultwarden', error: 'NPM host 7 not found' }],
       notRunning: [],
+      secondaryHostnames: [],
     });
     expect(audit.writeAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'exposure_reconcile', result: 'failure' })

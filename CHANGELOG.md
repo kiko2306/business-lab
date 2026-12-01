@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.52] — 2026-12-01
+
+### Fixed
+
+- Stopping an app removes its public address right away
+
 ## [0.173.51] — 2026-12-01
 
 ### Fixed

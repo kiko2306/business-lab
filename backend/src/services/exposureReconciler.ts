@@ -55,6 +55,10 @@ export interface ExposureReconcileSummary {
   // "isn't running" page (§525). Reported apart so a pass with stopped apps
   // doesn't read as "all healthy" (§526).
   notRunning: { service: string; state: string }[];
+  // Secondary hostnames (`<service>:<suffix>`) of the reconciled primaries.
+  // They have their own NPM host and tunnel route, so a pass that only named
+  // the primaries said nothing about them (audit Q36).
+  secondaryHostnames: { service: string; hostname: string }[];
 }
 
 /**
@@ -82,7 +86,8 @@ export async function reconcileExposureDrift(): Promise<ExposureReconcileSummary
   // provisionServiceIfEnabled; orphaned names are reconcileRemovedServices' job.
   const services = Object.keys(SERVICES).filter((name) => !name.includes(':'));
 
-  const summary: ExposureReconcileSummary = { checked: 0, reconciled: 0, failed: [], notRunning: [] };
+  const summary: ExposureReconcileSummary = { checked: 0, reconciled: 0, failed: [], notRunning: [], secondaryHostnames: [] };
+  const secondaryKeys = Object.keys(SERVICES).filter((name) => name.includes(':'));
 
   for (const name of services) {
     try {
@@ -99,6 +104,10 @@ export async function reconcileExposureDrift(): Promise<ExposureReconcileSummary
         summary.reconciled += 1;
         const { state } = await getServiceStatus(name);
         if (state !== 'running') summary.notRunning.push({ service: name, state });
+        for (const key of secondaryKeys.filter((k) => k.startsWith(`${name}:`))) {
+          const secondary = await getServiceExposureRow(key);
+          if (secondary?.hostname) summary.secondaryHostnames.push({ service: key, hostname: secondary.hostname });
+        }
       } else {
         summary.failed.push({ service: name, error: row?.last_error ?? result.warning ?? 'unknown error' });
       }

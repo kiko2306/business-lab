@@ -36991,3 +36991,9 @@ Two bugs let a hostname outlive its app. First, when teardown failed (Cloudflare
 The fix: deprovisionHostname now reports success and still logs failures. deprovisionServiceExposure returns true only if every row tore down. ensureAutoExposure disables the row only after a successful teardown, and on a rename it skips the upsert when the old hostname's teardown failed, so the old name stays recorded for the retry. reconcileRemovedServices deletes rows only for apps that tore down. In cloudflareTunnelClient, a module-level promise-chain mutex wraps the whole read-modify-write in ensureIngressRoute and removeIngressRoute; a rejected step still releases it.
 
 Rejected: a database advisory lock, since the backend is the only writer of the tunnel config and one process suffices. Beta proof is in TODO.md.
+
+## 983. Exposure torn down on stop, secondary hostnames in the reconcile summary (audit Q35/Q36, issue #44)
+
+Stopping an app used to leave its public hostname up until the six-hour reconcile noticed. Now stopService calls deprovisionServiceExposure right after a successful compose down, and re-derives the Authelia access-control rules when the teardown completed. A teardown that returns false or throws is logged and never fails the stop, because the containers are already down; the primary row stays enabled, so the sweep retries it and the next start re-provisions the hostname through the normal settle-and-publish path. The reconciler summary gained secondaryHostnames, listing the hostname of each secondary key (for example an app's api host) of every primary that reconciled.
+
+Scope was narrowed by the lead: the dashboard has no uninstall action, since apps leave only through the registry and boot-time cleanup, which already tears exposure down. A planned uninstallService was therefore not built, and its tests were dropped. Not verified on a host; the beta item in TODO.md carries the proof.

@@ -739,3 +739,8 @@ before anything is built.
       sweep, and confirm the hostname and its ingress rule are gone. Then
       start two apps at once and confirm both hostnames end up in the
       tunnel's ingress.
+- [ ] **Beta-test immediate exposure teardown on stop (audit Q35/Q36, issue #44)**
+      On beta, stop an exposed app, confirm within a minute its public
+      hostname no longer answers and its ingress rule is gone from the
+      tunnel. Start it again and confirm the hostname works again. Also
+      confirm the next reconcile log line lists any secondary hostnames.

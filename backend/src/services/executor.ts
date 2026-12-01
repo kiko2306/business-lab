@@ -9,7 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import logger from '../utils/logger';
 import { writeAuditLog } from '../utils/audit';
-import { ensureAutoExposure, provisionServiceIfEnabled } from './exposure';
+import { deprovisionServiceExposure, ensureAutoExposure, provisionServiceIfEnabled } from './exposure';
 import { buildExposureEnvOverrides } from './exposureEnv';
 import { buildMailEnvOverrides } from './mailEnv';
 import { buildAdminSeedEnvOverrides } from './adminSeedEnv';
@@ -945,6 +945,25 @@ export async function stopService(serviceName: string, userId: number): Promise<
     });
 
     logger.info(`Service stopped successfully: ${serviceName}`, { userId });
+
+    // Take the public hostnames down now rather than leaving them up until the
+    // 6-hour reconcile (audit Q35). The primary row stays enabled, so the next
+    // start re-provisions it. The containers are already down: a failed or
+    // throwing teardown is logged and left to the sweep, never a failed stop.
+    try {
+      if (await deprovisionServiceExposure(serviceName, userId)) {
+        // Secondary rows were deleted; re-derive the Authelia rules from the
+        // remaining set (restarts Authelia only if they moved).
+        await syncAutheliaAccessControlSafe('service_stop', userId);
+      } else {
+        logger.warn(`Exposure teardown after stop did not complete for ${serviceName}; the reconcile will retry`, { userId });
+      }
+    } catch (error) {
+      logger.warn(`Exposure teardown after stop threw for ${serviceName}; the reconcile will retry`, {
+        userId,
+        error: (error as Error).message,
+      });
+    }
 
     // A stopped app drops off the Home Page (a tile is only written for a
     // running, exposed one). Best-effort inside the helper.
