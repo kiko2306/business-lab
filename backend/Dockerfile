@@ -46,6 +46,8 @@ RUN apk add --no-cache docker-cli postgresql16-client su-exec openssl git
 # §291/§292). Pinned to the exact version confirmed live to resolve
 # identically to the host; bump this alongside whatever the host installs.
 ARG COMPOSE_VERSION=v5.5.1
+# The downloads retry: GitHub release assets sometimes answer a transient
+# error (HTTP 618 on 2026-12-01), which failed the CI e2e image build twice.
 RUN set -eux; \
     apk add --no-cache curl; \
     case "$(uname -m)" in \
@@ -56,8 +58,8 @@ RUN set -eux; \
     esac; \
     cd /tmp; \
     asset="docker-compose-linux-${COMPOSE_ARCH}"; \
-    curl -fsSLO "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/${asset}"; \
-    curl -fsSLO "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/${asset}.sha256"; \
+    curl -fsSLO --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/${asset}"; \
+    curl -fsSLO --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/${asset}.sha256"; \
     sha256sum -c "${asset}.sha256"; \
     mkdir -p /usr/libexec/docker/cli-plugins; \
     mv "$asset" /usr/libexec/docker/cli-plugins/docker-compose; \
