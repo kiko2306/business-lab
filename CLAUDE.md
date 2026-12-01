@@ -2,6 +2,8 @@
 
 An Angular dashboard, a Node/Express (TypeScript) API and Postgres, all in Docker. The dashboard starts, stops, configures and shows the 44 self-hosted apps that live under `apps/`. The host runs Docker; the dashboard drives it.
 
+Portugal legal: no
+
 ## Non-negotiable principles
 
 From `plan.md` §0. They bind every change: if a design cannot meet them, it does not ship until it can.
