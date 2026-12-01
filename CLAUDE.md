@@ -28,7 +28,7 @@ Read **one section at a time, never the whole file**: `./scripts/plan-section.sh
 
 ## Commands
 
-**There is no Node on this host**; everything runs in containers: `./scripts/check.sh <backend|frontend> <test|typecheck|build>` (it finds the repo root itself). Run the affected workspace's check before calling a change done, and run `scripts/e2e-tests.sh` when a change touches auth, the shell or nav, the Users page or the 2FA flow. Details (test image, smoke tests, CI) are in `.claude/rules/commands.md`, loaded when you work in `scripts/`, `backend/`, `frontend/` or `.github/`.
+**There is no Node on this host**; everything runs in containers: `./scripts/check.sh backend <test|typecheck>` or `./scripts/check.sh frontend <test|build>` (there is no backend build or frontend typecheck target) (it finds the repo root itself). Run the affected workspace's check before calling a change done, and run `scripts/e2e-tests.sh` when a change touches auth, the shell or nav, the Users page or the 2FA flow. Details (test image, smoke tests, CI) are in `.claude/rules/commands.md`, loaded when you work in `scripts/`, `backend/`, `frontend/` or `.github/`.
 
 ## Session cost
 
