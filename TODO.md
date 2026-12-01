@@ -843,3 +843,8 @@ before anything is built.
       docker-proxy sidecar, Dozzle has no tunnel hostname (LAN only), Home
       Page still shows its tiles, and neither the Dozzle nor the Home Page
       container has /var/run/docker.sock in its Mounts (`docker inspect`).
+- [ ] **Clear the two high-severity npm audit findings in the E2E suite**
+      `npm install` for the Playwright package under `e2e/` reported 2 high
+      severity vulnerabilities on 2026-12-01. Run `npm audit` in `e2e/` in a
+      container, update the affected packages, and confirm the E2E suite
+      still passes.
