@@ -254,6 +254,20 @@ async function ensureTunnelDnsRecord(
   return createResponse.body.result.id;
 }
 
+// Cloudflare's tunnel config is one document replaced wholesale by PUT, so
+// every writer does GET-modify-PUT. Two interleaved writers (two apps starting
+// at once) both read the same snapshot and the later PUT silently drops the
+// earlier one's hostname. Serialise the whole cycle through one in-process
+// promise chain; the backend is the only writer of this config.
+let tunnelConfigLock: Promise<unknown> = Promise.resolve();
+
+function withTunnelConfigLock<T>(task: () => Promise<T>): Promise<T> {
+  const run = tunnelConfigLock.then(task, task);
+  // A rejected step must not wedge the chain: the next waiter runs regardless.
+  tunnelConfigLock = run.catch(() => undefined);
+  return run;
+}
+
 /**
  * Idempotently ensure the tunnel's ingress rules route `hostname` to
  * `originUrl`. The catch-all rule (a rule with no hostname) is always kept
@@ -270,6 +284,7 @@ export async function ensureIngressRoute({
   noTLSVerify,
   originServerName,
 }: EnsureIngressRouteOptions): Promise<{ updated: boolean; dnsRecordId: string }> {
+  const updated = await withTunnelConfigLock(async () => {
   const config = await getTunnelConfiguration(apiToken, accountId, tunnelId);
   const ingress = Array.isArray(config.ingress) ? [...config.ingress] : [];
 
@@ -312,6 +327,8 @@ export async function ensureIngressRoute({
   if (updated) {
     await putTunnelConfiguration(apiToken, accountId, tunnelId, { ...config, ingress });
   }
+  return updated;
+  });
 
   const dnsRecordId = await ensureTunnelDnsRecord(apiToken, zoneId, tunnelId, hostname);
   return { updated, dnsRecordId };
@@ -346,11 +363,12 @@ export async function removeIngressRoute({
   tunnelId,
   hostname,
 }: RemoveIngressRouteOptions): Promise<{ ingressRemoved: boolean; dnsRemoved: boolean }> {
+  const ingressRemoved = await withTunnelConfigLock(async () => {
   const config = await getTunnelConfiguration(apiToken, accountId, tunnelId);
   const ingress = Array.isArray(config.ingress) ? [...config.ingress] : [];
   const remaining = ingress.filter((rule) => rule.hostname !== hostname);
 
-  let ingressRemoved = false;
+  let removed = false;
   if (remaining.length !== ingress.length) {
     // Cloudflare rejects a config whose last rule has a hostname, so keep the
     // catch-all. Removing the only hostname rule would otherwise leave an
@@ -359,8 +377,10 @@ export async function removeIngressRoute({
       remaining.push({ service: 'http_status:404' });
     }
     await putTunnelConfiguration(apiToken, accountId, tunnelId, { ...config, ingress: remaining });
-    ingressRemoved = true;
+    removed = true;
   }
+  return removed;
+  });
 
   let dnsRemoved = false;
   const listResponse = await requestJson<CloudflareApiEnvelope<DnsRecord[]>>(dnsRecordsUrl(zoneId, hostname), {

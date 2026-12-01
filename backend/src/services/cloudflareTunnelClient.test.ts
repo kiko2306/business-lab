@@ -4,6 +4,7 @@ import {
   countTokenZones,
   ensureIngressRoute,
   lookupZone,
+  removeIngressRoute,
   testCloudflareTunnelAccess,
   verifyCloudflareToken,
 } from './cloudflareTunnelClient';
@@ -323,5 +324,69 @@ describe('verifyCloudflareToken', () => {
   it('throws when the reply is not JSON', async () => {
     mockedRequestJson.mockResolvedValueOnce({ statusCode: 502, body: null, raw: '<html>' });
     await expect(verifyCloudflareToken('tok')).rejects.toThrow('Unable to parse Cloudflare verification response.');
+  });
+});
+
+// Audit Q31 (issue #30): every read-modify-write of the tunnel config shares
+// one in-process mutex. The fake below keeps real state and yields between
+// GET and PUT, so without the lock both calls read the same snapshot and the
+// second PUT silently drops the first call's hostname (lost update).
+describe('tunnel config read-modify-write is serialised (Q31)', () => {
+  function fakeCloudflare(initialIngress: Array<{ hostname?: string; service: string }>) {
+    const state = { ingress: [...initialIngress] };
+    const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+    mockedRequestJson.mockImplementation((async (url: string, options?: { method?: string; body?: unknown }) => {
+      const method = options?.method ?? 'GET';
+      if (String(url).includes('/configurations')) {
+        if (method === 'GET') {
+          const snapshot = state.ingress.map((rule) => ({ ...rule }));
+          await tick(); // lets a concurrent caller read the same snapshot
+          return { statusCode: 200, body: { success: true, result: { config: { ingress: snapshot } } }, raw: '' };
+        }
+        await tick();
+        state.ingress = (options!.body as { config: { ingress: typeof state.ingress } }).config.ingress;
+        return { statusCode: 200, body: { success: true, result: {} }, raw: '' };
+      }
+      if (method === 'POST') {
+        return { statusCode: 200, body: { success: true, result: { id: 'dns-new' } }, raw: '' };
+      }
+      // DNS list (GET) and delete (DELETE): no records to find or remove.
+      return { statusCode: 200, body: { success: true, result: [] }, raw: '' };
+    }) as never);
+    return state;
+  }
+
+  it('two concurrent ensureIngressRoute calls (host A and host B) both persist', async () => {
+    const state = fakeCloudflare([{ service: 'http_status:404' }]);
+
+    await Promise.all([
+      ensureIngressRoute({ ...baseOptions, hostname: 'a.example.com', originUrl: 'http://172.17.0.1:1' }),
+      ensureIngressRoute({ ...baseOptions, hostname: 'b.example.com', originUrl: 'http://172.17.0.1:2' }),
+    ]);
+
+    const hosts = state.ingress.map((rule) => rule.hostname).filter(Boolean);
+    expect(hosts.sort()).toEqual(['a.example.com', 'b.example.com']);
+    expect(state.ingress[state.ingress.length - 1]).toEqual({ service: 'http_status:404' });
+  });
+
+  it('a concurrent add and remove do not overwrite each other', async () => {
+    const state = fakeCloudflare([
+      { hostname: 'old.example.com', service: 'http://172.17.0.1:9' },
+      { service: 'http_status:404' },
+    ]);
+
+    await Promise.all([
+      ensureIngressRoute({ ...baseOptions, hostname: 'new.example.com', originUrl: 'http://172.17.0.1:3' }),
+      removeIngressRoute({
+        apiToken: 'token',
+        accountId: 'account',
+        zoneId: 'zone',
+        tunnelId: 'tunnel-1',
+        hostname: 'old.example.com',
+      }),
+    ]);
+
+    const hosts = state.ingress.map((rule) => rule.hostname).filter(Boolean);
+    expect(hosts).toEqual(['new.example.com']);
   });
 });

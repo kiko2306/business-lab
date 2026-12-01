@@ -673,6 +673,87 @@ describe('exposure teardown', () => {
   });
 });
 
+// Audit Q30 (issue #30): a failed teardown must leave the row enabled, so the
+// next reconciler sweep (ensureAutoExposure) sees it again and retries. The
+// old code swallowed the failure inside deprovisionHostname and then marked
+// the row off anyway, stranding a half-exposed hostname that nothing retried.
+describe('failed teardown keeps the row enabled (Q30)', () => {
+  function stubNoLongerExposable() {
+    mockedGetService.mockReturnValue({ overlayOnly: true } as never);
+    mockedGetExposureConfig.mockResolvedValue(globalConfig);
+    // Every SELECT (getServiceExposureRow and deprovisionServiceExposure's own)
+    // sees the same still-enabled row, as the real table would after a failure.
+    mockedQuery.mockImplementation(async (text: unknown) => {
+      if (String(text).includes('SELECT * FROM service_exposure')) {
+        return {
+          rows: [
+            exposureRow({
+              service_name: 'nginx-proxy-manager',
+              hostname: 'nginx-proxy-manager.example.com',
+              enabled: true,
+              npm_host_id: 5,
+            }),
+          ],
+        } as never;
+      }
+      return { rows: [] } as never;
+    });
+  }
+
+  const disableCalls = () => mockedQuery.mock.calls.filter(([sql]) => String(sql).includes('SET enabled = false'));
+
+  it('does not disable the row when the Cloudflare removal fails', async () => {
+    stubNoLongerExposable();
+    mockedRemoveIngressRoute.mockRejectedValue(new Error('cloudflare 500'));
+    mockedDeleteProxyHost.mockResolvedValue(undefined as never);
+
+    await ensureAutoExposure('nginx-proxy-manager', 0);
+
+    expect(mockedRemoveIngressRoute).toHaveBeenCalled();
+    expect(disableCalls()).toHaveLength(0);
+  });
+
+  it('does not disable the row when the NPM host deletion fails', async () => {
+    stubNoLongerExposable();
+    mockedRemoveIngressRoute.mockResolvedValue({ ingressRemoved: true, dnsRemoved: true });
+    mockedDeleteProxyHost.mockRejectedValue(new Error('npm 502'));
+
+    await ensureAutoExposure('nginx-proxy-manager', 0);
+
+    expect(disableCalls()).toHaveLength(0);
+  });
+
+  it('a later sweep retries the teardown and disables the row once it succeeds', async () => {
+    stubNoLongerExposable();
+    mockedDeleteProxyHost.mockResolvedValue(undefined as never);
+    mockedRemoveIngressRoute
+      .mockRejectedValueOnce(new Error('cloudflare 500'))
+      .mockResolvedValue({ ingressRemoved: true, dnsRemoved: true });
+
+    await ensureAutoExposure('nginx-proxy-manager', 0); // sweep 1: fails
+    expect(disableCalls()).toHaveLength(0);
+
+    await ensureAutoExposure('nginx-proxy-manager', 0); // sweep 2: retries
+    expect(mockedRemoveIngressRoute).toHaveBeenCalledTimes(2);
+    expect(disableCalls()).toHaveLength(1);
+  });
+
+  it('keeps the old hostname recorded when a rename teardown fails, so the retry still knows it', async () => {
+    mockedGetPublishedUpstreamPort.mockReturnValue(8000);
+    mockedGetExposureConfig.mockResolvedValue(globalConfig);
+    mockedQuery.mockResolvedValueOnce({
+      rows: [exposureRow({ enabled: true, hostname: 'old-name.example.com', npm_host_id: 7 })],
+    } as never);
+    mockedRemoveIngressRoute.mockRejectedValue(new Error('cloudflare 500'));
+
+    await ensureAutoExposure('paperless', 1);
+
+    // Overwriting hostname with the new value would erase the only record of
+    // what is still live in Cloudflare/NPM.
+    expect(mockedQuery.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO service_exposure'))).toBe(false);
+  });
+});
+
 describe('getNpmOriginUrl', () => {
   // Regression: this used to special-case only port 81 and pass any other
   // port straight through. When NPM's admin port was reallocated to 10270,

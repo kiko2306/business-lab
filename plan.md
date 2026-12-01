@@ -36983,3 +36983,11 @@ Issue #45 (audit Q39). Node 20 reached end of life; every Dockerfile (backend, f
 ## 981. Subscriber double opt-in (audit Q16, issue #21)
 
 The public subscribe form no longer activates anyone. It creates a pending row in advert_subscribers and mails a confirm link that expires after 48 hours; only a press on the button on the link's page (`/confirm/:token`, a POST, so a mail scanner opening the link changes nothing) makes the row active. The sender lists only active rows. An address that is opted out, pending or already active gets no mail and no change, and the form answers the same "check your inbox" page for every case, so it cannot be used to probe the list. Existing rows default to active, so nobody already on the list stops getting mail. A pending address whose link expired can ask again: `requestSubscription` issues a fresh token and 48-hour expiry and the route mails it; a pending row with a still-valid link stays unchanged (no second mail). The old `subscribe()` and its test were deleted.
+
+## 982. Exposure teardown retry and tunnel-config lock (audit Q30/Q31, issue #30)
+
+Two bugs let a hostname outlive its app. First, when teardown failed (Cloudflare or NPM unreachable), the row was still marked disabled, and the sweep only looks at enabled rows, so the live hostname was never retried. Second, the tunnel ingress is one document replaced by PUT, and two concurrent writers read the same snapshot, so the later PUT dropped the earlier host.
+
+The fix: deprovisionHostname now reports success and still logs failures. deprovisionServiceExposure returns true only if every row tore down. ensureAutoExposure disables the row only after a successful teardown, and on a rename it skips the upsert when the old hostname's teardown failed, so the old name stays recorded for the retry. reconcileRemovedServices deletes rows only for apps that tore down. In cloudflareTunnelClient, a module-level promise-chain mutex wraps the whole read-modify-write in ensureIngressRoute and removeIngressRoute; a rejected step still releases it.
+
+Rejected: a database advisory lock, since the backend is the only writer of the tunnel config and one process suffices. Beta proof is in TODO.md.

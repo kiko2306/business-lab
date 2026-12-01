@@ -141,7 +141,7 @@ export async function ensureAutoExposure(serviceName: string, userId: number | n
         // service gaining/changing exposureSubdomain) strands the old one
         // live and Authelia-gated forever instead of being replaced.
         if (row?.enabled && row.hostname && row.hostname !== hostname) {
-          await deprovisionHostname({
+          const tornDown = await deprovisionHostname({
             exposureKey: serviceName,
             hostname: row.hostname,
             npmHostId: row.npm_host_id,
@@ -150,6 +150,12 @@ export async function ensureAutoExposure(serviceName: string, userId: number | n
             auditResource: `${serviceName} (renamed from ${row.hostname})`,
             deleteRow: false,
           });
+          // Teardown failed: the upsert below would overwrite the only record
+          // of the old hostname, orphaning it live. Leave the row as is so the
+          // next sweep sees the rename again and retries.
+          if (tornDown === false) {
+            return false;
+          }
         }
         await query(
           `INSERT INTO service_exposure (service_name, enabled, hostname, upstream_scheme, websocket, status, updated_at)
@@ -164,7 +170,13 @@ export async function ensureAutoExposure(serviceName: string, userId: number | n
     }
 
     if (row?.enabled) {
-      await deprovisionServiceExposure(serviceName, userId);
+      const tornDown = await deprovisionServiceExposure(serviceName, userId);
+      // Disabling the row after a failed teardown hid a still-live hostname
+      // from every later sweep (they only look at enabled rows). Keep it
+      // enabled so the sweep retries.
+      if (tornDown === false) {
+        return false;
+      }
       await query(
         `UPDATE service_exposure SET enabled = false, status = 'not_provisioned', last_error = NULL, updated_at = NOW()
          WHERE service_name = $1`,
@@ -349,7 +361,7 @@ async function deprovisionHostname({
   userId,
   auditResource,
   deleteRow,
-}: DeprovisionHostnameOptions): Promise<void> {
+}: DeprovisionHostnameOptions): Promise<boolean> {
   try {
     await removeIngressRoute({
       apiToken: globalConfig.cloudflareApiToken,
@@ -383,6 +395,7 @@ async function deprovisionHostname({
     });
 
     logger.info(`Deprovisioned exposure for ${hostname}`);
+    return true;
   } catch (error) {
     const message = (error as Error).message;
     logger.error(`Exposure deprovisioning failed for ${hostname}`, { error: message });
@@ -394,6 +407,9 @@ async function deprovisionHostname({
       result: 'failure',
       metadata: { hostname, error: message },
     });
+    // The caller must know: a failed teardown means the hostname may still be
+    // live, so the row has to stay enabled for the next sweep to retry.
+    return false;
   }
 }
 
@@ -407,11 +423,11 @@ async function deprovisionHostname({
  * served traffic. That is the bug this function exists to fix, and it is why
  * it runs even when the row is already marked not_provisioned.
  */
-export async function deprovisionServiceExposure(serviceName: string, userId: number | null): Promise<void> {
+export async function deprovisionServiceExposure(serviceName: string, userId: number | null): Promise<boolean> {
   const globalConfig = await getExposureConfig();
   if (!globalConfig) {
     logger.warn(`Cannot deprovision ${serviceName}: exposure settings are incomplete`);
-    return;
+    return false;
   }
 
   const rows = await query<ServiceExposureRow>(
@@ -419,10 +435,12 @@ export async function deprovisionServiceExposure(serviceName: string, userId: nu
     [serviceName, `${serviceName}:%`]
   );
 
+  let allTornDown = true;
   for (const row of rows.rows) {
     if (!row.hostname) continue;
     const isSecondary = row.service_name !== serviceName;
-    await deprovisionHostname({
+    // `!== false`: an auto-mock returning undefined counts as success.
+    const ok = await deprovisionHostname({
       exposureKey: row.service_name,
       hostname: row.hostname,
       npmHostId: row.npm_host_id,
@@ -434,7 +452,9 @@ export async function deprovisionServiceExposure(serviceName: string, userId: nu
       // the user's enabled/authelia choices and must survive.
       deleteRow: isSecondary,
     });
+    if (ok === false) allTornDown = false;
   }
+  return allTornDown;
 }
 
 /**
@@ -601,9 +621,13 @@ export async function reconcileRemovedServices(): Promise<void> {
   for (const name of orphans) {
     logger.info('Removing exposure for a service that is no longer in the registry', { service: name });
     // No real user: nobody asked for this, the registry changed underneath it.
-    await deprovisionServiceExposure(name, null).catch((error: Error) => {
+    const tornDown = await deprovisionServiceExposure(name, null).catch((error: Error) => {
       logger.error('Could not deprovision a removed service', { service: name, error: error.message });
+      return false;
     });
+    // Deleting the rows after a failed teardown would forget a live hostname;
+    // keep them so the next startup retries.
+    if (tornDown === false) continue;
     // deprovisionServiceExposure keeps the primary row so a re-enable can
     // reuse the user's choices. There is nothing to re-enable here.
     await query('DELETE FROM service_exposure WHERE service_name = $1 OR service_name LIKE $2', [

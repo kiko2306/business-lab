@@ -732,3 +732,10 @@ before anything is built.
       button on its page, and confirm the address becomes active. Then
       subscribe an opted-out address and confirm nothing is sent and it stays
       opted out.
+- [ ] **Beta-test exposure teardown retry and the tunnel-config lock (audit Q30/Q31, issue #30)**
+      On beta, stop an exposed app while Cloudflare is unreachable (or with
+      a temporarily wrong API token in the dashboard), confirm the Exposure
+      page still lists its hostname, restore access, wait for or trigger the
+      sweep, and confirm the hostname and its ingress rule are gone. Then
+      start two apps at once and confirm both hostnames end up in the
+      tunnel's ingress.
