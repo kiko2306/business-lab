@@ -25,8 +25,8 @@ describe('routes/services', () => {
 
   // The other half of the contract: dropping the inner check is only safe while the
   // mount still carries the gate.
-  it('is still mounted behind the auth gate in index.ts', () => {
-    const index = readFileSync(join(__dirname, '..', 'index.ts'), 'utf8');
+  it('is still mounted behind the auth gate in app.ts', () => {
+    const index = readFileSync(join(__dirname, '..', 'app.ts'), 'utf8');
     expect(index).toMatch(/app\.use\(`\$\{prefix\}\/services`, \.\.\.protectedGate\(\), servicesRouter\)/);
     expect(index).toMatch(/const protectedGate = \(\) => \[[^\]]*authMiddleware\]/);
   });

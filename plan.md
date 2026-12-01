@@ -37031,3 +37031,15 @@ The two high-severity findings `npm install` reported in e2e/ were one advisory,
 The pin moved to 1.65.2 (the latest), with the lockfile regenerated, and scripts/e2e-tests.sh now runs in mcr.microsoft.com/playwright:v1.65.2-jammy, because the script's own comment requires the image tag to match the package. `npm audit` reports 0 vulnerabilities, and the browser suite passed on the new version (12 passed, 3 live-stack specs skipped by design), installing fresh with `npm ci`.
 
 Rejected: the noble image tag (a base-image change on top of a version bump, for no gain here), and 1.55.1 as the smallest fix (it would leave the pin a year behind for the same test cost).
+
+## 987. docs/openapi.json is generated from the routes and checked for drift (audit Q53)
+
+The hand-written docs/openapi.yaml covered 27 of about 107 endpoints and nothing caught it drifting. Spec and tickets: plans/openapi-generation.md.
+
+It is now generated from the running Express app. `validateBody/Params/Query` and `requireCapability` tag the middleware they return in a WeakMap registry (middleware/routeTags.ts), so runtime behaviour is unchanged. `generateOpenApi(app)` (backend/src/openapi/generate.ts) walks the Express 4 router stack, reads each route's Joi schema (converted through `describe()` by joiToJsonSchema.ts), its bearer-auth gate (`authMiddleware` by identity) and its capability as `x-capability`, at route or mount level. Only the `/api` mount is listed, under `servers: [{url: /api}]`; no response schemas, since none exist in code. The output is docs/openapi.json (90 paths), written by `./scripts/check.sh backend openapi`, which runs as the host user so the file is not root-owned. spec.drift.test.ts rebuilds the spec from the real app and fails when the checked-in file differs, so CI's existing backend job catches drift.
+
+To build the app with no side effects, its construction moved from index.ts into `createApp()` in app.ts, a pure move (middleware order and mounts checked line by line); index.ts keeps boot (schema, listen, websocket, background work). services.auth.test.ts now reads app.ts.
+
+The first real run exposed a bug the fixture tests missed: a router's root route came out as `/users/`. Paths now drop the trailing slash, and when two layers yield the same path and method the first registered wins, as in Express.
+
+Rejected: joi-to-swagger or zod-to-openapi (a dependency for a few dozen lines), keeping YAML (needs a YAML dependency, JSON is valid OpenAPI), deleting the spec outright, documenting both the bare and `/api` mounts, and stamping VERSION into `info.version` (every bump would fail the drift test). The walker reads Express 4 internals; TODO.md now carries an Express 5 decision item that names it.

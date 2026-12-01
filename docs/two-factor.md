@@ -112,5 +112,5 @@ lost password and a lost phone are different events. See
 
 The endpoints (`/auth/totp/{status,setup,activate,disable}`, the `202` branch
 of `/auth/login`, and `/auth/login/totp`) are in
-[openapi.yaml](openapi.yaml). All four `/auth/totp/*` calls need a valid access
+[openapi.json](openapi.json). All four `/auth/totp/*` calls need a valid access
 token; the two login calls do not.

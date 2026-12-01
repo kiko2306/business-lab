@@ -4,6 +4,7 @@
 #
 #   ./scripts/check.sh backend test
 #   ./scripts/check.sh backend typecheck
+#   ./scripts/check.sh backend openapi      # regenerate docs/openapi.json
 #   ./scripts/check.sh frontend build
 #   ./scripts/check.sh frontend test        # builds business-lab-frontend-test if missing
 #   ./scripts/check.sh frontend test --include src/app/foo/foo.spec.ts   # only that spec
@@ -33,6 +34,9 @@ if [ ${#extra[@]} -gt 0 ]; then extra=(-- "${extra[@]}"); fi
 case "$workspace/$task" in
   backend/test)      docker run --rm -v "$ROOT":/repo -w /repo/backend node:22 npm test "${extra[@]}" ;;
   backend/typecheck)  docker run --rm -v "$ROOT":/repo -w /repo/backend node:22 npm run typecheck ;;
+  # Regenerates docs/openapi.json from the real app (spec.drift.test.ts compares it).
+  # Runs as the host user so the written file is not root-owned.
+  backend/openapi)    docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT":/repo -w /repo/backend node:22 npx ts-node --transpile-only src/openapi/write.ts ;;
   frontend/build)     docker run --rm -v "$ROOT":/repo -w /repo/frontend node:22 npm run build ;;
   frontend/test)
     docker image inspect business-lab-frontend-test >/dev/null 2>&1 \
@@ -48,7 +52,7 @@ case "$workspace/$task" in
     docker run --rm -v "$ROOT":/repo -w /repo/apps/tally/app/web business-lab-frontend-test npm run test:ci
     ;;
   *)
-    echo "Usage: $0 {backend test|backend typecheck|frontend build|frontend test|tally-web test|tally-web build}" >&2
+    echo "Usage: $0 {backend test|backend typecheck|backend openapi|frontend build|frontend test|tally-web test|tally-web build}" >&2
     exit 1
     ;;
 esac

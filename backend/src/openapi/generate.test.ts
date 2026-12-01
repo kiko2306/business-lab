@@ -188,6 +188,28 @@ describe('generateOpenApi', () => {
     expect(Object.keys(doc.paths)).toEqual(['/inside']);
   });
 
+  it('drops the trailing slash of a router root route mounted under a prefix', () => {
+    const doc = build((api) => {
+      const child = Router();
+      child.get('/', ok);
+      api.use('/users', child);
+    });
+    expect(doc.paths['/users']?.get).toBeDefined();
+    expect(doc.paths['/users/']).toBeUndefined();
+  });
+
+  it('keeps the first registered operation when two layers yield the same path and method', () => {
+    const app = express();
+    const child = Router();
+    child.get('/', ok);
+    app.get('/api/x', ok);
+    app.use('/api/x', authMiddleware, child);
+    const doc = generateOpenApi(app) as unknown as Doc;
+    expect(Object.keys(doc.paths)).toEqual(['/x']);
+    expect(Object.keys(doc.paths['/x'])).toEqual(['get']);
+    expect(doc.paths['/x'].get.security).toBeUndefined();
+  });
+
   it('is deterministic: two runs are deep-equal and serialise identically', () => {
     const make = () =>
       build((api) => {

@@ -136,10 +136,22 @@ export function generateOpenApi(app: Express): OpenApiDocument {
   const stack = (app as unknown as { _router?: { stack: Layer[] } })._router?.stack ?? [];
   walk(stack, '', [], found);
 
+  // Express serves "/users" and "/users/" the same, so a router root route
+  // mounted under a prefix must not surface as "/users/". When two layers then
+  // land on one path + method, the first registered wins, as it does in Express.
+  const unique = new Map<string, { path: string; method: string; op: Operation }>();
+  for (const entry of found) {
+    const path = entry.path.length > 1 ? entry.path.replace(/\/+$/, '') || '/' : entry.path;
+    const key = `${entry.method} ${path}`;
+    if (!unique.has(key)) unique.set(key, { ...entry, path });
+  }
+
   const paths: Record<string, Record<string, Operation>> = {};
   // Sorted so the output does not depend on registration order.
-  found.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
-  for (const { path, method, op } of found) {
+  const sorted = [...unique.values()].sort(
+    (a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method),
+  );
+  for (const { path, method, op } of sorted) {
     if (path !== API_PREFIX && !path.startsWith(`${API_PREFIX}/`)) continue;
     const relative = (path.slice(API_PREFIX.length) || '/').replace(/:(\w+)/g, '{$1}');
     (paths[relative] ??= {})[method] = op;

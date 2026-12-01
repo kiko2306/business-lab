@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.175.2] — 2026-12-01
+
+### Changed
+
+- API reference is now docs/openapi.json, generated from the routes and checked for drift in CI
+
 ## [0.175.1] — 2026-12-01
 
 ### Added

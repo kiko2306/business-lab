@@ -746,8 +746,6 @@ before anything is built.
       (app._router, layer.regexp, layer.keys) and would need its walker
       rewritten. Outcome: a yes/no decision recorded in plan.md; if yes, a
       spec and tickets.
-- [ ] **Regenerate docs/openapi.yaml from the backend routes**
-      The spec documents only part of the API (pruned of dead paths 2026-12-01, audit Q53). Generate it from the Express routes and validation schemas so it cannot drift, and check it in CI.
 - [ ] **Beta-test subscriber double opt-in (audit Q16, issue #21)**
       On beta, subscribe a new address through the public form: the mail
       with the confirm link arrives, and the address is not yet active in the
