@@ -800,3 +800,9 @@ before anything is built.
       logs in and its admin page shows version 35, `docker exec` is not
       needed, and ITFlow logs in with its existing data (the DB container
       log shows MariaDB 12.3.x and no upgrade or crash-recovery errors).
+
+- [ ] **Move login tokens to httpOnly cookies**
+      Tokens in localStorage are an accepted trade-off for now, given the CSP (audit Q7). Revisit with httpOnly, SameSite cookies and CSRF protection.
+
+- [ ] **Beta-test re-granting DocuSeal after a revoke (audit Q17)**
+      On beta, revoke a user's DocuSeal access, re-grant it, and confirm they can log in to DocuSeal with the new password the dashboard shows.

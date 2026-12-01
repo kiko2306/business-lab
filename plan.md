@@ -15,6 +15,7 @@ If a design can't meet them, it doesn't ship until it can.
    other setting — credentials, exposure, per-app config, secrets — is
    entered and applied through the dashboard UI. No hand-edited YAML/env/conf
    files, no `docker exec`, no `cscli`/CLI steps in a runbook.
+   Host and peer hardening (sshd settings, NetBird peer flags such as `netbird up --disable-dns`) is outside this principle: it configures the host itself, not the app stack (audit Q47).
 3. **Automate everything automatable.** (**§0.3**) Any configuration the system has
    enough information to derive or generate, it must do on its own, with no
    user step. Examples already in place: exposure env overrides
@@ -35969,7 +35970,7 @@ carried its own copy before) and reads, for a customer who tapped the link in an
 
 ## 865. One-off: move the live ITFlow data onto the dev box (planned, not run)
 
-[-] active. Planned only; nothing run on either host. Owner decisions (2026-10-07): one-off by hand, dest is empty, do not run yet.
+Closed 2026-12-01: not wanted any more (audit Q50). Nothing was run on either host. Owner decisions (2026-10-07): one-off by hand, dest is empty, do not run yet.
 
 **WARNING — users: owner must check how they merge before step 5.** Live has 3 users (2 admins, 1 technician-role bot); dev has 2 different ones (wizard admin id 1, `claude` id 4). Wholesale replace of `users` drops both dev users and dev's id 1 clashes with live's id 1. No live user exists in dev. How the dev logins (Authelia-admin bootstrap, `itflowUserProvisioning.ts`) behave on a non-empty DB is unread. Do not import until the owner decides.
 
