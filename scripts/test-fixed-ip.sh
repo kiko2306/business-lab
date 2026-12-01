@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Proves setup_server.sh's unattended fixed-IP path (SETUP_FIXED_IP_*,
-# README TODO / §422 follow-up) without ever touching a real netplan config
+# TODO.md / §422 follow-up) without ever touching a real netplan config
 # or a real network interface.
 #
 # Runs in an unprivileged container: a fake `netplan` binary stands in for

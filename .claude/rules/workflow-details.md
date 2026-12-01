@@ -21,13 +21,13 @@ Branch off `dev` to isolate spike or throwaway experiment; merge back into `dev`
 
 ## Batches and planning passes
 
-Work arrive as list rather than single task? Planning pass before step 2: append plan to `plan.md`, add each piece to README, then propose. Intent then survive session that get cut off, and build order stay user call.
+Work arrive as list rather than single task? Planning pass before step 2: append plan to `plan.md`, add each piece to TODO.md, then propose. Intent then survive session that get cut off, and build order stay user call.
 
 Proposal can ask batch approval: name several independent, already-planned item, run all through step 3-5 with no stop between. Each still get own step 4 record and own step 5 commit. Save it for item truly independent (no item output feed next); stop batch moment one outcome change what later one should do.
 
-## TODOs live in README.md, and get deleted
+## TODOs live in TODO.md, and get deleted
 
-`README.md` TODO section be **only** place open work track — no `// TODO` comment, no second list in `plan.md`, no note in doc page.
+`TODO.md` be **only** place open work track — no `// TODO` comment, no second list in `plan.md`, no note in doc page.
 
 Item finish: **delete it**. No tick box left behind — done work be what `plan.md` and `git log` for. Same for item that turn out wrong or no longer want; say why in commit message.
 

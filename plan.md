@@ -36892,3 +36892,10 @@ Rejected: rewriting the code comments in three `theme.css` files — anchors fix
 - **Skip log names the real verdict** (`kumaVerdict(kuma)`) instead of a hardcoded "sees it up".
 - **Retries pinned:** `desiredMonitors` + `CLOUDFLARE_EDGE_RETRIES` exported; test resolves every monitor URL against a mocked base domain and requires all 4 edge ones at the constant, so a new public monitor without it fails CI.
 - Tests: 3 new/changed, red before, green after; 1573/1573.
+
+## 963. Open-work list moves from README to TODO.md
+
+- The README `## TODO` section (open items and the host-verify / beta queue) moved verbatim into `TODO.md` at the repo root. README keeps a one-line pointer.
+- Readers and writers updated: `.claude/hooks/session-summary.sh`, `scripts/test-session-summary.sh`, `CLAUDE.md`, `.claude/rules/workflow-details.md`. `scripts/bump-version.sh` only edits the README version line, so it needed no change.
+- Why: audit decision Q51 (`plans/audit-questions.md`). README stays a product page; the 795-line work queue no longer sits inside it. Hook still lists 2 agent-actionable items and counts 68 host-verify items.
+- Test: `scripts/test-session-summary.sh` was pointed at `TODO.md` first and failed (file missing), then passed after the move.

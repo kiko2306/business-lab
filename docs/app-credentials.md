@@ -242,7 +242,7 @@ The setup key's self-heal checks NetBird's own `valid` flag on every
 `netbird-vpn` start and re-mints if it's expired or revoked (§405.2/
 §405.3) — no separate expiry tracking of its own. The PAT hitting its
 365-day cap has no dashboard alert today, only the logged warning
-mentioned above; see the README TODO list.
+mentioned above; see `TODO.md`.
 
 ## Diagnosing "the app can't connect" for an exposed service
 

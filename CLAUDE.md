@@ -34,7 +34,7 @@ Global `cost.md` applies. Project specifics:
 
 - **Delegate wide work.** `locate` agent (pinned Haiku) for "where is X / what calls Y"; `checks` agent (pinned Haiku) to run `scripts/check.sh` — green run come back three line instead of thousand. Both in `.claude/agents/`.
 - **No `cd <repo> &&` prefix.** Shell already start in repo root, and permission rule match command string from start, so that prefix turn an allowed `grep` into fresh prompt. Use plain command, or absolute path as argument.
-- **Read narrowly.** `plan-section.sh` for plan.md. SessionStart hook already list open item — no re-read README TODO to find them.
+- **Read narrowly.** `plan-section.sh` for plan.md. SessionStart hook already list open item — no re-read TODO.md to find them.
 
 ## Commits go to `dev`; `dev` → `beta` → `main`
 
@@ -49,9 +49,9 @@ All work commit to rolling `dev` — never straight to `beta` or `main`. One com
 5. **Commit and push to `dev`** once affected check pass, then apply branch rule above.
 6. **Back to step 1** — unless item be part of pre-approved batch, then take next in batch with no re-propose.
 
-## TODOs live in README.md, and get deleted
+## TODOs live in TODO.md, and get deleted
 
-`README.md` TODO section be **only** place open work track. Item finish: **delete it**. New work found mid-task go in as new item, no fix in passing. Details: `.claude/rules/workflow-details.md`.
+`TODO.md` be **only** place open work track. Item finish: **delete it**. New work found mid-task go in as new item, no fix in passing. Details: `.claude/rules/workflow-details.md`.
 
 ## Layout and conventions
 
@@ -71,7 +71,7 @@ Version bump: `VERSION` be single truth source; bump only with `scripts/bump-ver
 
 ## Agent skills
 
-- **Issue tracker** — GitHub Issues (`kiko2306/business-lab`) via `gh`, for mattpocock skill only. README TODO stay tracker for this repo own loop. `docs/agents/issue-tracker.md`.
+- **Issue tracker** — GitHub Issues (`kiko2306/business-lab`) via `gh`, for mattpocock skill only. TODO.md stay tracker for this repo own loop. `docs/agents/issue-tracker.md`.
 - **Triage labels** — default five-label vocabulary. `docs/agents/triage-labels.md`.
 - **Domain docs** — single-context. `docs/agents/domain.md`.
 

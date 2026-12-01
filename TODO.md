@@ -1,0 +1,795 @@
+# TODO
+
+**This list is the single place open work is tracked.** An item is deleted when
+it is done — not ticked off and left behind. Section references point at
+`plan.md`.
+
+### 🔴 URGENT — review remainder (plan.md §889)
+
+The fourteen findings of the 2026-10-08 review that have not landed, all marked urgent by the
+owner. Listed most-severe first, which is the order to take them in. Each was re-verified
+against the tree at `0.167.1`. Test first, own commit and version bump each; delete an item when
+its fix lands (a fix still needing a `beta` look leaves its own beta item behind).
+
+- [ ] **Beta-test nodemailer 10 (plan.md §892)** — *2026-10-14 at 0.173.30 (plan.md §955): Settings → Email → Test connection: "Sending and receiving both verified." Left: backup and alert mails.* *2026-10-13 at 0.173.4: an invite reached
+      Gmail with its set-password link, and the link worked. Left: Settings test email, backup/alert
+      mails.* On `beta`, after the update rebuilds the backend:
+      send a test email from Settings, invite a user and confirm the set-password link arrives,
+      and check the backup/alert mails still send.
+- [ ] **Beta-test the app workspaces on Angular 21 (plan.md §906)** — *2026-10-14 at 0.173.30 (plan.md §955): Hotel admin signs in through Authelia and loads ("No properties yet" for `claude-test`), Check-in and Feedback load and explain a missing code; no console errors.* *2026-10-14 at 0.173.4: Hotel
+      admin loads with its data, Tally lists the shop and its day view loads, the language select flips
+      it to English and back; no console errors. Left: Check-in submit and Pulse (guest links), Hotel
+      sign-in.* On `beta`, after the update
+      rebuilds Hotel and Tally: open Check-in (guest form submits), Pulse and Hotel admin (each
+      loads, signs in, shows data), and the Tally web app (day view, language switch). No console
+      errors; the pages look unchanged.
+### Review batch 3, 2026-10-08 (plan.md §884)
+
+Infrastructure robustness, five items. Three touch Docker or nginx, so they need a real look.
+
+- [ ] **Beta-test that daily backups run every day (plan.md §918)** — on `beta`, after the update
+      restarts the backend: Backups lists one new archive on each of the next two mornings (the run
+      at the scheduled hour), not every other one.
+
+### Review batch 2, 2026-10-08 (plan.md §879)
+
+The security remainder of the same review, four items, each its own commit and version bump.
+
+- [ ] **Beta-test the access-token purpose claim (plan.md §879 item 1)** — *2026-10-14 at 0.173.30 (plan.md §955): a tab whose access token the server rejects (bad signature) got two 401s, one `/auth/refresh` 200, stayed signed in, no toast; Logout then a reload lands on the password form. Left: a tab kept open across a real update, and one left open over an hour.* on `beta`, keep a
+      tab signed in *across* the update, then click around: every access token issued before
+      the change is now rejected, so the first request 401s and the app spends its refresh token
+      for a new one behind the scenes. You should **not** be signed out and should see no error —
+      if you land on the sign-in screen, that silent refresh is broken. Then leave a tab open for
+      over an hour and confirm it still works (the same refresh, on the normal hourly schedule),
+      sign in once with 2FA, and use **Sign out** and confirm the next page load asks for a
+      password.
+- [ ] **Beta-test that recovery mode still works (plan.md §879 item 4)** — *2026-10-13: over the
+      public hostname `/api/recovery/status` is `available:false`.* Left: on the host,
+      `./start.sh recover reset-password <user>` still resets a password (Claude's run was refused
+      by its own permission classifier), and `/recovery` in a browser over the public hostname says
+      recovery is not available there.
+
+### Review batch, 2026-10-08 (plan.md §873)
+
+Four items from a whole-repo review, run in this order, each its own commit and version bump.
+
+- [ ] **Beta-test that an admin cannot promote itself to webmaster (plan.md §873 item 1)** — *2026-10-13,
+      over the API as an `admin`: granting `webmaster` is 403; making an account `admin`, resetting an
+      ordinary password and deleting all work. 2026-10-14 at 0.173.30 (§954): as `claude-test` (admin),
+      `PUT /api/users/1/password` on `mat` (webmaster) is 403 "Only a webmaster can change a webmaster
+      account." and the password is unchanged; the Users page shows only Edit access on `mat`'s row.*
+      Left, as the webmaster: Edit roles and Reset password on an admin's row still work.
+- [ ] **Beta-test the cached status and health polls (plan.md §873 item 3)** — *2026-10-13 at
+      0.173.4, two Chrome tabs: a Samba stop showed in 2.5 s and 14.1 s, a start in ~3 s, CPU moves
+      in both. Left: disk alert. The port-change step no longer applies — `*_PORT` keys are hidden
+      from the settings form (`service-card.component.ts` `visibleEnvFields`).* On `beta`, open the
+      Apps page in two tabs for a few minutes: the cards still flip to Running within ~15 s of a
+      start and back on a stop, the header's CPU/disk/memory figures still move and agree between
+      tabs, and a disk alert still appears when a threshold is crossed. Change an app's port in its
+      config panel and confirm the Running panel shows the new port after a restart (that value is
+      the one now cached per cycle).
+
+### Critique round 2 (plan.md §812)
+
+Surfaces never critiqued. Per item: `/impeccable critique` against a real render, log the
+score in a new plan section, then fix one page at a time, test first, own commit and version
+bump. Delete the item when its fixes land (a fix still needing a `beta` look gets its own item).
+
+- [ ] **Beta-test that an update applies new app settings without a restart (plan.md §944)** — *2026-10-14,
+      run 151 (0.173.30 → 0.173.31, plan.md §958): classified `apps: [tally]`, `build: [backend]`; the
+      trigger audit row says `appsDeferred: ["tally"]`; the new backend (created 15:17:31) recreated
+      `tally-tally-1` at 15:20:51 and the run closed with `self_update_complete`, `appsUpdated: 1`,
+      `pendingApps: []` — the mechanism is proven.* Left: on a release that adds a dashboard-rendered
+      setting, see it in the app's env with no Parar/Iniciar, and watch the Update page show "Updating
+      apps" (step 5 of 5) after the dashboard comes back.
+- [ ] **Beta-test the translated rate-limit message (plan.md §933)** — hard to provoke by hand (200 API
+      calls per 15 min); if a 429 shows up in pt-PT it reads "Demasiados pedidos em pouco tempo…".
+- [ ] **Beta-test the Utils critique fixes (plan.md §841)** — *2026-10-14 at 0.173.30 (plan.md §955): Home and Settings in pt-PT at 390px: no English, no sideways scroll.* *pt-PT laptop passed (2026-10-14 at
+      0.173.4); EN on a phone passed (2026-10-14 at 0.173.26, plan.md §947): Server health rows, Try again
+      when the health read fails and recovery after it, Find devices by keyboard and click with focus
+      kept, "Scanning your network…" then "Found 10 devices." announced, This server first, Not
+      recognised group, no sideways scroll.* Left: an account with `apps:control` but not
+      `settings:manage` sees no Find devices panel and gets 403 from `POST /api/network/scan`; with the
+      box's network unplugged, a scan's failure shows beside the button; Home and Settings in pt-PT on a
+      phone.
+- [ ] **Beta-test the Content critique fixes (plan.md §845, §847, §950)** — *2026-10-14 at 0.173.4, pt-PT:
+      (2) adding an address with Enter announces "… adicionado." and keeps focus in the box; Remover
+      asks first, names the address, and the row goes. 2026-10-14 at 0.173.29 (§950), EN laptop and
+      pt-PT phone: first visit opens "What should the post say?", no "Brief"/"Claude"; "3600 / 4000
+      characters" appears, typing stops at 4000; the wait line shows while generating; a failed
+      generate (Gemini "high demand", 502) says "The draft could not be written. Try again in a moment.",
+      keeps the text and the focus; Delete asks first and announces "Draft deleted."; pt-PT phone has no
+      English and no sideways scroll. Retried 14:19 (§952) and 15:24 (§959): Gemini still "high demand". Left: after a successful generate — Drafts opens with the cursor
+      in the new draft; Copy, Save (cursor stays), Email to subscribers' dialog; Delete puts the cursor
+      in the request box; the public form.* 16/40, all six done. Decided 2026-10-06:
+      Content is a **post generator**, and **subscribers are managed on the same page**. In order,
+      test first, one commit and version bump each: (1) done (§846) — on `beta`, edit a draft and
+      press Email to subscribers without Save: the dialog says your changes are saved first, and the email that
+      arrives has the edited text; clear the box and press it: refused, nothing sent; (2) done (§848) — on `beta`, Content has a Subscribers panel: add an address with the keyboard
+      ("Added …" is read out, the box keeps focus), it appears in the list; subscribe through the
+      public form, then use the unsubscribe link in a sent email, and the row reads Unsubscribed with
+      a date; typing that address in the box again is refused ("Only they can sign up again"); Remove
+      asks first and names the address; on a phone the rows stack with no sideways scroll; an
+      account without `settings:manage` cannot reach it (403);
+      (3) done (§849, §850) — on `beta`, a draft shows Copy, Save, Email to subscribers, Delete;
+      Copy puts the text on the clipboard (try it over plain http on the LAN too) and says so;
+      Email to subscribers opens a dialog naming how many people, the subject and the text, and with
+      no subscribers it refuses with a pointer to the Subscribers panel; after a real send (needs the
+      shared mailbox set) the draft reads "Sent <date> to N subscribers", and sending it again warns
+      "You already sent this post"; (4) done (§851) — on `beta`, a send where some addresses bounce (e.g. add one at a dead domain
+      next to a good one) is a yellow warning "Sent to 1 of 2 subscribers. 1 did not get it.", and the
+      draft keeps the line "1 of 2 subscribers did not get it. Sending again emails everyone…" in
+      readable colour on both themes; (5) done (§852) — on `beta`, with no AI key set, Generate (Enter on the button) says "No AI key is set
+      up yet… Add one in Settings." beside the button with a working link, the brief is kept, no toast;
+      with a key, the wait line reads "Writing your draft…", the Drafts panel opens and the cursor is in
+      the new draft; Save leaves the cursor in that draft, Delete announces "Draft deleted." and
+      leaves it in the brief box; stop the backend and reload: the drafts area offers Try again; in
+      pt-PT no English error text appears anywhere on the page; (6) done (§853) — on `beta`, a first visit lands on the open "Generate a draft" box asking "What
+      should the post say?", with Drafts open too once there are drafts, and no "Brief" or "Claude"
+      anywhere, in pt-PT too. All six are done (plus two minor findings, §908: trailing-whitespace dirty check, brief counter — on `beta`, paste 3600+ characters into the brief box: a "N / 4000 characters" line appears, typing stops at 4000); this item is now only the `beta` looks. On `beta`, after each: open Content on a phone and
+      a laptop, EN and pt-PT.
+- [ ] **Beta-test the busy-provider fallback (plan.md §953)** — *2026-10-14 at 0.173.31 (plan.md §959): the one-key path is proven live — Gemini busy at 15:24:35 ("next": "google"), retried 4.4 s later, busy again ("next": null), then the usual 502 and message. Left: the switch to a second provider, which needs a second key (Groq has a free tier).* on `beta`, with keys for two providers
+      in Settings → AI API Keys, generate a draft while the chosen one is overloaded (Gemini's "high
+      demand" spells come on their own; there is no way to force one): the draft still arrives, and the
+      backend log shows "AI provider busy while generating a social draft" with `next` naming the
+      provider that wrote it. With only one key, a busy spell costs one quiet retry (about 1.5 s) before
+      the usual message.
+- [ ] **Beta-test the small pages' fixes (plan.md §855-§862)** — *2026-10-13 at 0.173.4, Audit
+      logs in Chrome: Result first, actions as sentences with the code on hover, "21–40 of 9735",
+      the 30-day/Europe/Lisbon line, Enter on a no-match filter gives Clear filters, a long probe
+      resource wraps, Export CSV keeps raw codes, a "from" time filters in Lisbon time, backend
+      stopped gives the Retry alert (below the stale rows, off-screen on a full page). (6) passed
+      as `claude-noaccess`: "signed in as", empty Request access names the missing email, focus
+      lands on "Request sent", "Sign in with a different account" signs out and Authelia's
+      session stays. (5) failed: a 502 showed the generic text, fixed in §925 — 2026-10-14 at 0.173.21 with the backend
+      stopped it reads "Não foi possível contactar o servidor…" and Tentar de novo. Left: (1-2) unsubscribe from a real advert email.* All seven §854 findings are in; on
+      `beta`, EN and pt-PT, phone and laptop: (1-2) open an unsubscribe link from a real advert
+      email: one button, nothing happens until the tap, reload does not unsubscribe, a second tap is
+      harmless; the email ends "You are receiving this because you subscribed to <dashboard host>."
+      above the link, its headers include `List-Unsubscribe` and `List-Unsubscribe-Post`, the mail
+      app's own unsubscribe button works in one tap (that also proves `/api/subscribers/*` is
+      reachable at the public URL), "Subscribe again" brings you back, no "Go to sign in";
+      (5) with the backend stopped the page says it could not reach the server and the button reads
+      Try again (the 429 text needs 20 taps in 15 min); (3-4, 7) Audit logs: Result is the first column,
+      actions read as sentences (hover shows the code), a long probe resource wraps, Export CSV keeps
+      raw codes; stopping the backend gives an alert with Retry, a filter with no match gives Clear
+      filters, Enter in a filter searches, paging reads "21-40 of 200", the retention/time-zone line
+      shows, a "from" time filters in your own zone; (6) open a denied app signed in without access:
+      "signed in as", Request access pressable when empty and names what is missing, focus on the
+      confirmation after sending, "Sign in with a different account" signs out (Authelia's own
+      session stays).
+- [ ] **Beta-test the sign-in flow critique fixes (plan.md §827)** — *2026-10-14 at 0.173.26, EN and
+      pt-PT, 390px and 1280px (plan.md §945): login, the code step, a used invite link and `/recovery`
+      all pass. Left: the two pages a live box cannot show.* Setup (only on a box with no admin yet:
+      mismatch under the confirm field, "At least 8 characters.", Show on both fields, cursor in the
+      first field) and set-password from a fresh invite (cursor in the password, a refused password
+      shown inside the card, Show on both fields), each on a phone in EN and pt-PT.
+- [ ] **Beta-test the Updates page critique fixes (plan.md §834)** — *2026-10-13 at 0.173.4, EN
+      and pt-PT laptop: panel open, one "Up to date"/"Atualizado" badge at 13px, Update now blue. 2026-10-14,
+      6 behind: the confirm (pt-PT at 1280/390px, EN at 1280px) has a blue Atualizar/Update, says
+      changed apps update too and no backup is made first, naming the Backups page — (2) and (5) pass.
+      Left: (1), (3), (4) — offline box, failed check, a real update.* All five done; this item is now
+      only the `beta` look, on a phone and a laptop, EN and pt-PT. (5) §839 — the page opens with the
+      panel open and leads with one badge: "Up to date" / "N updates available" / "Updating…" /
+      "Last update failed" (red) / "Updated, N apps need attention"; badges are 13px; the confirm's
+      Update button is blue, not red. The other four: (1) §835 — with the box offline press Update now:
+      the red headline says nothing changed, the git error is behind a closed "Technical details";
+      reconnect and press again: it updates (a real failed build cannot be provoked from the page; the
+      retry that rebuilds is unit-tested only); (2) §836 — the confirm says changed apps update too and
+      no backup is made first, naming the Backups page; (3) §837 — in pt-PT a failed Check now shows
+      a Portuguese toast and the check-failed line keeps the git message behind "Detalhes técnicos",
+      and the progress line says "os ecrãs do painel" / "o motor do painel"; (4) §838 — during a real
+      update the line reads "Step 2 of 5. Getting the update ready…" with "You can leave this page
+      open…", Tab lands on it after you confirm, and when the run ends focus lands on the result.
+- [ ] **Beta-test that Update now retries failed apps (plan.md §863)** — on `beta`, break one app's
+      pull (e.g. point its image at a missing tag in a throwaway state, or stop the registry reach),
+      press Update now after a pull that touches that app: the run lands with a warning naming it; fix
+      the cause and press Update now again: the box says nothing is behind but runs, only that app
+      updates, the warning goes away, and a third press says "Already up to date". Also after a build
+      failure (§835) pressing Update now rebuilds instead of saying up to date.
+- [ ] **Beta-test Tally: the hero figure and the comparison (plan.md §806, items 1-2)** —
+      *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: the 40px
+      takings figure is the largest thing, "▲ 929,39 € acima de segunda-feira da semana passada até às
+      19:00" under it, counters collapsed and open in one tap. Left: a day with no last-week data.*
+      on `beta`, open a shop's day view on a phone: today's takings must be the
+      largest thing on the page, readable at arm's length, with "€X more/less
+      than last <weekday>" under it. Check a day where last week's same weekday
+      has no data, and a closed (archive) day, and confirm the sentence degrades
+      rather than lying. Confirm the six Wintouch counters are collapsed by
+      default and that opening them is one tap.
+- [ ] **Confirm a day close empties Tally's live table (plan.md §810)** — *2026-10-14 at 0.173.30 (plan.md §956): the sample shop has archived data back past the one-year floor (27/07/2025 compares with the Sunday before), so a day with no last-week data cannot be produced from it.* in
+      `apps/tally/app/agent/ShopReader.cs`, `ResolveDayAsync` falls back to
+      `DateTime.Today` when `wsir_vnd_vendas` is empty, and `ReadOverviewAsync`
+      then takes the *live* path for that date, so if Wintouch empties the live
+      table at day close the day's archive is unreachable and the hero reads
+      "Nothing rung up yet" at the moment tonight's total is wanted. **First
+      confirm the premise on a real shop** (read the overview just before and just
+      after a day close; is the table empty?). If so: when the live table is empty
+      and the archive has F documents for that day, return the archive overview
+      with `archive: true`, and add a "closed before midnight" fixture. Needs
+      `dotnet`, which the dev host does not have; the agent installer ships it to
+      every shop, so it is not an edit to make blind.
+- [ ] **Compare Tally's live and archived days (plan.md §810)** — read one
+      real day through both paths and compare: average ticket (net numerator over
+      a sales-only denominator), discounts / customers / consumptions (defined
+      differently live and archived), the hour buckets (line `EntryDate` live vs
+      header `entrydate` archived, which can put a "by 14:00" comparison's two
+      sides in different hours), and whether stale `wsir_vnd_pedidos` rows inflate
+      Forecast. Any disagreement is a defect in what the owner is told.
+- [ ] **Beta-test Tally: the fourth critique's web fixes (plan.md §810)** — *2026-10-14 at 0.173.30 (plan.md §956): a `visibilitychange` back to the page fetched `overview` and `tables` at once; tapping an hourly column reads "14:00 · 434,00 €". Left: a shop with no tables, the till PC off.* *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: 
+      Items shows ten rows and "Mostrar todos (101)"; a past day's hero names its date. Left: refresh
+      on return to the app, tapping a chart column, a shop with no tables, the till PC off.* On `beta`, on a
+      phone: switch away from the app for a few minutes and back — the figures must
+      refresh on return, not on the next 30 s tick; tap a column of the hourly
+      chart and read its figure; on a closed day the hero names the date; a shop
+      with no tables opens on Items with no empty Tables tab; the items table
+      shows ten rows with "Show all"; with the till PC switched off, the panel
+      says to check it and recovers on its own — also while viewing a past day.
+- [ ] **Beta-test Tally: the third critique's fixes (plan.md §806.8)** — *2026-10-14 at 0.173.30 (plan.md §956): a Saturday reads "… acima de sábado da semana passada". Left: "Last seen" with the till offline, a €10,000+ open tab at 360px.* *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: 
+      "Faturado em 27/07", "…até às 19:00", "segunda-feira da semana passada"; a typed 2030 date is
+      refused. Left: "Last seen" with the till offline, a Saturday, a €10,000+ open tab at 360px.* On `beta`: shortly
+      after midnight (or any time the shop's trading day is not today's date)
+      the hero must say "Taken on dd/MM", not "today"; mid-afternoon the
+      comparison must read "…by HH:00" with the hour a complete one; unplug the
+      till PC's network and confirm "Last seen" shows the real time (and the
+      date if it was yesterday), not the time the page opened; in Portuguese,
+      the sentence reads "… {dia} da semana passada" for a Monday as well as a
+      Saturday; a typed day outside the picker's range is refused; and with an
+      open-tabs figure above €10,000 on a 360px phone nothing spills out of its
+      tile.
+- [ ] **Beta-test Tally: sole-shop viewers skip the list (plan.md §809)** — *2026-10-14 at 0.173.30 (plan.md §956): as `claude-test` (not a Tally admin, one shop): opening Tally lands on the shop, no "All shops" link, Back leaves the app instead of bouncing. Left: an admin with one shop, a non-admin with two.* on `beta`, sign in
+      as a non-admin who has been granted exactly one shop: opening Tally must land
+      on that shop directly (no flash of the list), the shop page must have no
+      "← All shops" link, and the browser back button must not bounce between the
+      two. Then as an admin with one shop, and as a non-admin with two, confirm
+      the list and the link are both still there.
+- [ ] **Beta-test Tally: clarity wording and the quiet-day view (plan.md §806.7)** — *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: 
+      "Faturado mais contas abertas", "Ainda por pagar", and a closed day's sentence has no hour.
+      Left: a running day, before the first sale, a closed day with no sales.* On
+      `beta`, mid-morning on a running day the sentence under the hero must end
+      "by this hour" ("a esta hora"); on a closed day it must not. Before the
+      first sale only the one-sentence card, Tables in use and Here now show —
+      no hourly card, no empty staff/payment charts — and the Tables/Items bar
+      is still there. "Forecast" reads "Taken plus open tabs" and Open tabs reads
+      "Not paid yet". A closed day with no sales says "No takings that day", not
+      "yet"/"today".
+- [ ] **Beta-test the shared theme's semantic colours (plan.md §807)** — *2026-10-14 at 0.173.30 (plan.md §955): Check-in and Feedback (no-code pages) pass in both modes; a real guest link is still unseen.* *2026-10-14 at 0.173.4:
+      every text-warning/danger/success/info, button, badge and alert on Home, Apps (all categories
+      open, 231), Backups and Settings meets 4.5:1 (3:1 large) in light and dark; a hovered outline
+      button is white on rgb(10,88,202). Hotel admin and a Tally shop view: every text node passes in
+      both modes. Left: Check-in and Pulse (guest links).* On `beta`,
+      look at the dashboard in both light and dark: the Start/Stop/Settings
+      buttons on Apps, the red failure text on Backups and Settings, the green
+      "OK" states, and any outline button must all be clearly readable — the
+      light-mode warning (yellow) text especially, which was 1.5:1 before. Hover an
+      outline button and confirm its label stays readable on the filled hover.
+      The hotel apps (admin, check-in, pulse) share this theme; open one in
+      each mode and confirm nothing reads washed out or too dark.
+- [ ] **Beta-test Tally: touch targets, titles and the tables-in-use count (plan.md §806.6)** —
+      *2026-10-14 at 0.173.4, Mat Laptop shop (sample day 27/07/2026), 390px pt-PT: title "Mat Laptop ·
+      Tally" passes; with touch emulated (`pointer: coarse`) the back link, counters heading and both
+      tabs are 44px. Left: tables awaiting payment in the count.*
+      on `beta`, on a phone: the day-counters heading, a table's number and the
+      back link must each be easy to hit (44px); the tab title reads "<shop> ·
+      Tally"; and with some tables awaiting payment, "Tables in use" must count
+      them (e.g. 6 seated + 4 waiting shows 10, with "4 waiting to pay").
+- [ ] **Beta-test the single settings writer (plan.md §799)** — *2026-10-14 at 0.173.30 (plan.md §956): the sample day has no table awaiting payment ("0 a aguardar pagamento"), so the count with some waiting is still unseen.* *2026-10-14 at 0.173.30 (plan.md §955): through the UI, exposure (blank NPM password, then Test passes for NPM and Cloudflare), General (timezone, update branch) and Email (then Test) saved unchanged and re-opened identical; Cloudflare token, AI key and backup destination Tests pass. Left: saving the Cloudflare token and an AI key, health thresholds, a restore.* *2026-10-07, over the API on
+      the box: general (timezone, update branch), backup schedule, backup target, mail (+ its
+      Test), alerts and exposure (blank password; Test passes for NPM and Cloudflare) all come back
+      byte-identical after a save. Still to do: Cloudflare token, AI API keys, health thresholds,
+      the restore-a-backup step, and the same forms through the UI.* Every save
+      into the `settings` table now goes through one batched upsert, so a
+      mistake would hit every settings form at once. On `beta`, save and
+      re-open each of: Settings → exposure (base domain / NPM email, leaving
+      the password blank — confirm the stored password still works, i.e. the
+      "Test" button still passes), Settings → mail (then "Test"), Backups →
+      destination, Backups → schedule, Settings → Cloudflare token, the AI API
+      keys panel, the health thresholds, the timezone and the update branch.
+      Each should come back with exactly what was typed and nothing else
+      reset. Then restore a backup and confirm the settings it carried came
+      back (Backups → restore, then re-check the exposure panel).
+- [ ] **Beta-test the rebuilt status poll (plan.md §798)** — *2026-10-07, API vs `docker ps`:
+      states match for all 44 apps; Pi-hole lists 53/tcp and 53/udp, netbird-vpn its four ports,
+      Home Assistant 8123. Still to do: public and secondary URLs on the card, two tabs open at
+      once, the pin badge clearing.* *2026-10-13 at 0.173.4, Chrome: Pi-hole's Settings lists 53, 53,
+      10320; netbird-vpn's its four ports plus Management API and Relay hostnames; a stop showed in
+      both tabs within one tick. 2026-10-14: there is no Unpin button any more — only a per-app
+      update clears pins (`executor.ts` `clearImagePins`). Left: after the next self-update re-pins,
+      a card's pin badge shows the new tag, not the old one.* The whole status
+      payload now comes from one `docker ps -a` and one `service_exposure`
+      read, so a mistake here shows up as *every* app reading wrong at once.
+      On `beta`: open Apps and confirm each app's state matches
+      `docker ps` on the host (running/stopped/error), that a running
+      multi-container app still lists **all** its published host ports (check
+      Pi-hole, which publishes 53/tcp *and* 53/udp on the same host port, and
+      netbird-vpn), that a stopped app lists none, and that the public URL and
+      any secondary URLs (netbird-vpn's Management API) still appear on the
+      card. Start and stop an app and confirm the card follows within one
+      15 s tick. Then open the dashboard in **two** tabs at once and confirm
+      both update — they now share one build rather than each running their
+      own. Finally check an app with a pinned image still shows its pin badge
+      after the pin is cleared from the Updates page (the compose YAML is now
+      memoised on mtime, so a stale badge would be the bug).
+- [ ] **Beta-test "Show details" and Try again after a real failed start (plan.md §774, §921)** —
+      *2026-10-13 at 0.173.4, over the API: a start on a held 10490 fails with the compose text and
+      leaves no container; after freeing it, Start → running, healthy, 10490 published and serving.*
+      Left, in the browser: the row's "Couldn't start X. Try again" + "Show details", and the
+      "Starting…" Start button.
+
+- [ ] **Beta-test the "Local network" row link (plan.md §772, §773)** — the Running panel is
+      gone, the Running tile filters, public links and Settings ports passed. Still unseen:
+      the fallback link, which needs a running app with no public hostname (every app on the
+      box is exposed or LAN/VPN-only). Delete once seen.
+
+- [ ] **Beta-test the Apps page scale tools, remainder (plan.md §767, §773)** — headline
+      "All N apps are fine." and the tile filters passed in en and pt-PT. Still unseen: the
+      "N of M apps need you." wording and a category with a failed app being open on load —
+      needs an app left in `error` while the page loads. Delete once seen.
+
+### Exposure and platform
+
+- [ ] **Beta-test the edge check before a NetBird restart (plan.md §961)** — on
+      `beta`, after the update restarts the backend. During an evening
+      Cloudflare slowdown (Kuma Down/Up for the public monitors, or `curl -w
+      '%{time_total}' https://netbird-vpn-api.<domain>/api/instance` > 5 s):
+      Audit log shows **no** new `critical-service.probe-failed` rows for
+      NetBird, and `docker logs business-lab-backend-1 | grep "through the
+      edge"` shows the skip lines. NetBird containers' uptime does not reset.
+
+- [ ] **Beta-test quieter public-monitor alerts (plan.md §960)** — on `beta`, after
+      the update restarts the backend (the exposure reconcile runs at boot).
+      Uptime Kuma → each of *Nginx Proxy Manager (public)*, *Authelia (public)*,
+      *NetBird management (public)*, *NetBird relay (public)* → Edit shows
+      **Retries 5** (*Tailscale Funnel* stays 7). Over the next evening peak
+      (~20:00–22:00 WEST), ntfy `homelab-alerts` should get no Down/Up pairs
+      for those four; Kuma's own history may still show yellow PENDING beats.
+
+- [ ] **Beta-test the Cloudflare edge WAF rule (plan.md §915)** — on `beta`, after the
+      update restarts the backend (the exposure check runs at boot). Settings →
+      Deployment checklist → "Edge firewall rule": either *Set*, or it names the
+      missing **Zone → Zone WAF: Edit** permission — then add that to the existing
+      token in Cloudflare (My Profile → API Tokens → Edit) and restart the backend.
+      Once *Set*: Cloudflare dashboard → Security → WAF → Custom rules lists
+      "Business Lab: secret-file and PHP exploit probes"; `curl -sI
+      https://<domain>/.env.example | head -1` and `curl -sI
+      https://nextcloud.<domain>/.git/config | head -1` both return `403` from
+      Cloudflare; `https://nextcloud.<domain>/index.php` still works (PHP is
+      blocked on the bare domain only). Disable the rule by hand; it is back
+      within 6 hours or on the next backend restart.
+- [ ] **Beta-test the longer ban for exploit attempts (plan.md §912)** — *2026-10-13: CrowdSec
+      restarted from the dashboard comes back healthy.* Left: on the next CVE alert
+      (`crowdsecurity/CVE-*`, `http-cve-probing`), Settings → CrowdSec bans shows ~24h left for
+      that IP, not ~4h; crawl/probe bans still 4h.
+- [ ] **Beta-test 7-day ntfy history (plan.md §912)** — *2026-10-13: `ntfy-ntfy-1` has
+      `NTFY_CACHE_DURATION=168h`.* Left: a day later, yesterday's CrowdSec/backup notifications
+      are still in the ntfy app history.
+- [ ] **Beta-test the backup and container-command changes (plan.md §911)** — *2026-10-13:
+      Nextcloud's `occ` reconcilers all ran `ok:true` on a restart and CrowdSec bans load, with no
+      `docker compose … run` error.* Left: after the next scheduled run, the Audit log has exactly
+      one `backup_create` for it and the archive list gains one file (the run is due ~03:00 Lisbon
+      on 2026-10-14; see the "Daily backup skips" item for why 10-13 had none); and saving a Samba
+      user's password still works.
+- [ ] **Beta-test media apps reading the Samba share (plan.md §870)** — on `beta`, start
+      Jellyfin, Navidrome and Immich. Over SMB, drop a video in `media/`, a song in `music/`,
+      a photo in `photos/` of the share. Add the Jellyfin library `/media` and rescan: the
+      video shows. Navidrome shows the song after its scan. Immich → Administration →
+      External Libraries lists "Shared photos" and the photo appears. Check the three
+      folders exist and an SMB user can write them (no "access denied").
+- [ ] **Beta-test Paperless and Stirling-PDF on the Samba share (plan.md §907)** — on `beta`, after
+      the update recreates both. **Paperless:** consume one scan; within seconds
+      `<id>-<name>.pdf` appears in `paperless-archive/` over SMB, and the Paperless container log
+      shows no "post-consume" error; existing documents are not copied (by design). **Stirling:**
+      the share has `to-stirling-compress/compress.json` and `from-stirling/`; drop a PDF into
+      the first, wait ~1-2 min, a compressed `<name>-compress.pdf` lands in `from-stirling/`.
+      If nothing happens, the pipeline JSON key names are the suspect (written from memory,
+      no live Stirling to check) or folder scanning needs `system.enableAlphaFunctionality: true`
+      in `data/configs/settings.yml`; check `docker logs` for "pipeline".
+- [ ] **Beta-test DocuSeal signed-PDF copy (plan.md §872)** — on `beta`, start DocuSeal,
+      sign one submission to the end, then wait for the next start or the hourly sweep.
+      A PDF named `<submission>-<submitter>-<file>.pdf` appears in `signed/` of the share
+      over SMB; a second run copies nothing new (backend log "Copied N signed DocuSeal
+      document(s)"). If the log says "signed-document copy failed", the rails script's
+      model calls (`Submitter#documents`) need correcting; they were written without a
+      live DocuSeal to check.
+- [ ] **One-off: move the live ITFlow data onto the dev box (plan.md §865)** — planned,
+      not run. **Blocked: owner must decide how the 3 live users merge with the 2 dev users
+      before the import (step 5).** Then run §865 steps 1–8 and delete this item once the
+      counts (54 clients, 322 tickets, 3 users), an attachment and a vault password check out.
+
+- [ ] **Beta-test that a bumped image-check date moves exactly one app (plan.md §750, §751)**
+      — the code-only half is **confirmed** (§751: run 113, 1m47s, zero
+      `SERVICE_UPDATE` audit rows). What is left is the positive case: bump one
+      app's image-check date comment on `dev` (a `:latest` app with a real newer
+      image, as §744 did for `wetty`), merge to `beta`, press Update, and confirm
+      only that app is pulled and recreated (`docker inspect` `Created` moves for
+      it and for no other app) and the run takes minutes, not a sweep. Best done
+      the next time a real "check if X can update" comes up.
+
+
+- [ ] **Beta-test light/dark mode (plan.md §696)** — *2026-10-14 at 0.173.30 (plan.md §956): Tally's shop page passes: light at 390px pt-PT and dark at 1280px EN, no text under 4.5:1, no sideways scroll. Left: the Hotel pages with data, a guest link on a phone.* *2026-10-14 at 0.173.30 (plan.md §955): Tally (Shops), Hotel admin, Check-in and Feedback load in light and dark at 390px, no text under 4.5:1, no sideways scroll, no console errors — but `claude-test` has no shop or property and no guest code, so only the empty states were seen.* *dashboard done: OS switch, `theme-init.js`,
+      the toggle and reload (2026-10-14 at 0.173.4); every page walked in light with all panels open
+      and a service card's settings dialog, 390px and 1280px, no text under 4.5:1 and no sideways
+      scroll (2026-10-14 at 0.173.26, plan.md §947).* Left: Tally's shop page in light, and the Hotel
+      admin, check-in and feedback (pulse) pages (plan.md §697) — a guest link on a phone is the one
+      that matters. Look for unreadable text, dark-on-dark panels and muddy shadows.
+- [ ] **Beta-test Tally's language switch (plan.md §688)** — *2026-10-14: Português survives a
+      reload; Shops list and a shop page have no English UI words, dates dd/MM, money `9 640,16 €`.
+      Left: the Manage panel.* On `beta`, after
+      pulling (Tally rebuilds), open `tally.<domain>`: the navbar select should
+      switch English ⇄ Português, the choice should survive a reload, and in
+      Português the Shops list, a shop page (stat cards, chart, Tables and Items
+      sold tabs, dates as dd/MM, money as `4 582,18 €`) and the Manage panel
+      (access list, Issue enrolment code) should have no English left except
+      shop/staff/item names from Wintouch.
+- [ ] **Beta-test Paperless user provisioning (plan.md §692, §693)** — *2026-10-14 at 0.173.30 (plan.md §955): as an Authelia admin (`claude-test`) the dashboard loads with no permission toast. Left: a non-admin, and the fresh-clone check.* the
+      database half is **confirmed** (2026-09-28, over SSH at 0.151.5, and
+      the same half §706 reached): `mat` — the Authelia admin, checked
+      against `users_database.yml` — is `is_superuser=True, is_staff=True`,
+      and the two non-admin Authelia users (`frias`, `miguel`) are both in
+      the `Authelia users` group, which carries 56 permissions. (`admin` is
+      Paperless's own seeded superuser, expected.) That is the provisioning
+      working; it is **not** the item, because the bug §692 fixed was a UI
+      symptom. What is left needs a browser: open `paperless.<domain>` as the
+      Authelia admin and confirm the dashboard loads with no "You do not have
+      permission" toast; sign in as a non-admin and confirm the app loads,
+      that it can upload and tag a document, and that it sees none of the
+      admin's owned documents. For a fresh-clone check, stop Paperless,
+      delete the Authelia admin's row from its `auth_user` (or wipe
+      `apps/paperless/data`) and start again — the login must come back as a
+      superuser.
+- [ ] **Beta-test the restart-noise fix (plan.md §668)** — on `beta`, trigger
+      an update from the Update page and watch through "Restarting the
+      backend": no red "Something went wrong" / "Unable to reach the backend"
+      toasts should appear (from the status poll or the resource strip), and
+      the panel should end on the "up to date" success toast.
+- [ ] **Beta-test the self-update panel's richer progress detail (plan.md
+      §659)** — on `beta`, trigger a real self-update while a commit is
+      pending and confirm: the progress alert shows a `detail` suffix naming
+      which image is building (`frontend`/`backend`) one at a time rather
+      than a single flat "Building…" line; while apps are updating, the
+      detail shows `<app> (n/total)` and advances as each app is pulled and
+      recreated; and if `origin` is briefly unreachable when a run starts,
+      the run shows `checking` for the duration of that fetch and lands as
+      an `error` row (visible in run history) rather than the trigger
+      request hanging with no row at all.
+- [ ] **NetBird Android client blocks all non-NetBird traffic once connected**
+      — matches upstream
+      [netbirdio/android-client#96](https://github.com/netbirdio/android-client/issues/96),
+      open/unfixed. Our server-side routes are correctly scoped (two `/24` LAN
+      resources, no exit node), so this is the mobile app itself, not this
+      repo's config. Check that issue periodically; delete this item once it's
+      closed upstream (or once an app update fixes it for us, whichever comes
+      first). Last checked 2026-10-09: still open (no upstream activity since
+      2025-11-05). Rechecked 2026-10-13 and 2026-10-14: unchanged.
+- [ ] **Re-enable the CrowdSec Cloudflare Worker bouncer once its token bug is
+      fixed** — the edge-level bouncer (`cloudflare-worker-bouncer` in
+      `apps/crowdsec/docker-compose.yml`, behind the `edge-bouncer` compose
+      profile) would drop flagged IPs at the Cloudflare edge, further
+      upstream than the NPM Lua bouncer currently enforcing bans (plan.md
+      §567's #3, §23.17) — but as of v0.0.18 it crash-loops
+      ("Authentication error (10000)") against Cloudflare API tokens with the
+      newer `cfut_` prefix, even with full Workers/KV/Routes scope (verified
+      via curl). Its config is already rendered on every start
+      (`services/crowdsecConfig.ts`), so re-enabling it is just
+      `docker compose --profile edge-bouncer up -d` once a classic token
+      works or upstream fixes the auth path. Check periodically; delete this
+      item once it's fixed and the bouncer is confirmed enforcing live. Last
+      checked 2026-10-09: latest release is still v0.0.18 (2026-06-02), and no
+      upstream issue names the 10000 auth error. Rechecked 2026-10-13 and 2026-10-14: unchanged.
+- [ ] **Prove MeshCentral agent enrolment through the public tunnel**
+      — the app is up, reachable at its own hostname with no Authelia gate,
+      and its own login page confirmed live (§505/§506), but the actual
+      point of re-adding it is agents on machines that aren't ours, dialing
+      in over Cloudflare + NPM rather than the overlay. Needs a real second
+      device (VM or spare machine) to install the agent on and confirm: the
+      cert path holds (`REVERSE_PROXY`/`certUrl` — MeshCentral's documented
+      fix for "Agent bad web cert hash" behind a proxy that isn't
+      MeshCentral's own TLS) and a KVM/terminal session actually relays over
+      WebSocket without WebRTC. Nothing here can be proven from the
+      dashboard host alone.
+
+
+- [ ] **Beta-test the Hotel apps' no-cache index.html (plan.md §701)** — the
+      `curl` half is **confirmed** (2026-09-29, at 0.153.8): admin, check-in
+      and pulse each return `Cache-Control: no-cache` on `/` and on a deep
+      link. What is left is a phone: push a visible change and confirm a phone
+      that already opened the guest link shows it on the next open.
+
+- [ ] **Beta-test the ntfy panel regrouping (§609/§615)** — *2026-10-14 at 0.173.4: all four rows
+      show `homelab-alerts` (the default, but reads need a token: anonymous `GET` is 403). Turning a
+      switch off saves and survives a reload. Test stayed enabled on the off row for the
+      ~30 s save; fixed in §933 and at 0.173.21 Test greys at once with "A guardar…". Left: CrowdSec
+      bans still 403 at NPM.* One grouped row
+      per category (switch + topic + Test) replaced the old shared-default-topic
+      + single CrowdSec switch + separate Enforcement switch. On `beta`: open
+      Settings → ntfy alerts and confirm all four rows show a real topic (the
+      one-time migration should have backfilled any category that was
+      relying on the old shared default, not silently reset it to
+      `homelab-alerts`); toggle a switch and confirm Test greys out when off;
+      confirm CrowdSec bans are still enforced at Nginx Proxy Manager (a
+      banned IP still gets a 403) even though its switch is gone from
+      Settings.
+
+- [ ] **Beta-test the social-drafts publish path (plan.md §660)** — on
+      `beta`: configure the shared mailbox and Dashboard URL in Settings,
+      subscribe a real address via `POST /api/subscribers`, generate a
+      draft on the Content page, click Publish, and confirm a real email
+      arrives with the draft's content and a working
+      `{baseUrl}/unsubscribe/{token}` link; confirm Publish is blocked with
+      a clear error when the mailbox or Dashboard URL isn't set yet, and
+      that an unsubscribed address stops receiving further publishes.
+      Slice 2 (social-platform posting) still needs a per-platform
+      token/OAuth setup and is scoped only once a specific platform is
+      named.
+
+- [ ] **Beta-test the multi-provider AI API Keys panel (plan.md §662)** —
+      built: Settings → AI API Keys now has one grouped key+Test row each
+      for Anthropic, Google Gemini and Groq, plus which provider powers
+      social-post generation and Mealie AI recipe parsing. Nothing off a
+      dev checkout can prove a real key against each provider's live API,
+      or that Mealie's own AI-provider row actually gets re-pointed there.
+      On `beta`: save a real key for at least one non-Anthropic provider
+      (Gemini or Groq — both have real free tiers) and confirm Test
+      succeeds; switch social-post generation to it and generate a real
+      draft on the Content page; switch Mealie AI recipe parsing to it and
+      confirm Mealie's own AI settings page shows the "AI Provider
+      (dashboard-managed)" row pointed at that provider's endpoint; import
+      a recipe by URL and confirm it still parses. Also confirm an
+      existing Anthropic key from before this change (the old `claude_api_key`
+      row) came through as the Anthropic row's already-configured key with
+      no re-entry needed.
+
+- [ ] **Beta-test the secondary-hostname rename teardown (plan.md §716)** —
+      the same exercise §714 passed for a primary hostname (plan.md §724), but
+      for an `additionalExposures` entry.
+
+      **Use `exposureSubdomain`, not the `suffix`.** Changing a suffix renames
+      the exposure *key* (`netbird-vpn:api` → `:mgmt`), which takes the
+      pre-existing "secondary no longer declared" cleanup path — not §716's
+      fix, which fires when the key stays put and only the hostname moves.
+      `buildExposureHostname` stems secondaries from
+      `exposureSubdomain ?? serviceName`, so adding
+      `exposureSubdomain: 'nb'` to `netbird-vpn` moves all three hostnames
+      (`netbird-vpn.<domain>` → `nb.<domain>`, `netbird-vpn-api` → `nb-api`,
+      `netbird-vpn-relay` → `nb-relay`) while every key is unchanged. That is
+      the §716 path, and it covers §714's primary path in the same pass.
+
+      Add it, rebuild, wait for the sweep, then confirm: each old hostname
+      stops resolving with its NPM proxy host gone (`docker exec
+      nginx-proxy-manager grep -l server_name /data/nginx/proxy_host/*.conf`)
+      and its Cloudflare DNS record gone; each new hostname answers; the
+      `netbird-vpn:api` and `:relay` rows still **exist** (keys unchanged)
+      carrying the new hostnames and fresh `npm_host_id`s. Then remove
+      `exposureSubdomain`, rebuild, and confirm it swaps back leaving exactly
+      one proxy host per hostname. The **no-op path is already confirmed** (2026-09-28, at
+      0.151.13): across a full 34-service reconciler sweep all six secondary
+      rows kept their exact `npm_host_id` and `cf_hostname_id`
+      (`netbird-vpn:api` 3, `:relay` 4, `hotel:core` 43, `:checkin` 44,
+      `:pulse` 45, `homepage:apex` 11) — nothing torn down and recreated. What
+      is left is the rename half. Practicalities, learned on a 2026-09-28
+      attempt that got as far as the edit before being interrupted:
+      - It needs **two** backend rebuilds, one each way —
+        `docker compose -f docker-compose.yml build backend` then
+        `up -d --no-deps --force-recreate --no-build backend`. `/app/dist` is
+        baked into the image, so editing `services.ts` alone changes nothing
+        (`VERSION` is bind-mounted and misleads here).
+      - A backend restart resets the reconciler's initial delay, so the sweep
+        that applies the rename lands ~10 min later — no dashboard click needed.
+      - The `api` entry carries `grpc: true`, so each rename also mints an NPM
+        **certificate** for the new hostname via `ensureGrpcCertificate`. Those
+        are self-signed, not Let's Encrypt, so there is no rate-limit risk — but
+        check for and clean up a leftover `netbird-vpn-mgmt` cert object after
+        reverting.
+      - Leave the checkout clean afterwards (`git checkout --
+        backend/src/config/services.ts`, then `git status --porcelain` empty) or
+        the next self-update pull conflicts.
+
+
+- [ ] **Beta-test the backup schedule's timezone (plan.md §718)** — *2026-10-13: the 2026-10-12
+      run fired at 02:54 UTC with the schedule at 03:00 and the zone Europe/Lisbon (UTC+1), so the
+      hour follows the zone, not UTC.* Left: a schedule set to `00:00` still runs (the
+      midnight/hour-24 path).
+
+- [ ] **Beta-test the post-start reconciler refactor (plan.md §719)** — *2026-10-14 at 0.173.30 (plan.md §955): a Nextcloud document (Templates/Business model canvas.ods) opens in the OnlyOffice editor from `onlyoffice.<domain>` and loads. Left: the master cron switch in ITFlow's own admin (needs an ITFlow login).* on
+      `beta`, this touches every app's start path, so check a few apps whose
+      post-`up` wiring is visible: start **Nextcloud** (its OnlyOffice/SAML
+      `occ` wiring still applies — open a document, confirm the editor
+      loads), **ITFlow** (its mail/cron settings still get written — the
+      master cron switch is still on in its admin), and one ordinary app
+      like **Paperless**. The backend half is **confirmed** (2026-09-28 at
+      0.151.13): all three started, zero `Post-start reconciler … failed`
+      lines, and — the check that actually matters, since a silently *skipped*
+      reconciler would also produce zero failures — every reconciler logged
+      `ok:true`. Nextcloud ran all six (OnlyOffice connector, ClamAV,
+      `user_saml` incl. promoting `mat`, `/shared`, mail, maintenance window);
+      ITFlow ran admin identity → password → **mail/cron (`hlm: cron enabled`)**
+      → billing, i.e. in the order §719 flagged as load-bearing; Paperless
+      logged `Authelia users provisioned`. What is left is the two browser
+      confirmations: open a Nextcloud document and see the OnlyOffice editor
+      load, and see the master cron switch on in ITFlow's own admin UI.
+
+
+- [ ] **Beta-test the memoised OIDC client-secret digest (plan.md §731)** —
+      the cache sits in the exposure sync path, which rewrites Authelia's
+      managed `clients:` block and restarts Authelia when the block moves. A
+      wrong digest would not fail loudly; it would reject every OIDC login.
+      On `beta`, after pulling: toggle one OIDC app's exposure off and on
+      (Vikunja, Mealie or Immich), confirm Authelia restarts at most once and
+      that `apps/authelia/config/configuration.yml`'s managed block still
+      carries a `$pbkdf2-sha512$` digest per client, then complete one real
+      sign-in through that app's "Login with Authelia" button. Toggle a second
+      app and confirm the first app's digest is byte-identical afterwards —
+      that is the property the cache must preserve.
+
+### Wintouch rebuilds — `check-in`, `pulse`, `tally`
+
+Names are settled (plan.md §625): **`check-in`** (guest online check-in),
+**`pulse`** (post-stay guest feedback, the old "quiz"), and **`tally`**
+(invoices, employees and payments control, the old PBordo).
+
+Target architecture is agreed and recorded in plan.md §623: Angular frontends,
+Node/TypeScript/Express APIs, and .NET Windows services for the on-premise
+agents only. The hotel side is `hotel-core` (owns units, guests and
+reservations, and is the only service its agent talks to), `check-in`, `pulse`,
+one `hotel-admin` Angular shell over all three, and a shared database
+container. `tally` is an agent plus a single API + frontend. All of them land
+as dashboard-managed apps under `apps/`.
+
+**One box, one client is a requirement, not a side effect.** Every multi-client
+construct in these projects is removed; plan.md §624 is the inventory. Hotel
+Utils has no tenancy inside the app at all, so removal there is simply not
+porting the deploy scripts. PBordo threads a `domain` layer through its store,
+every API route, the SPA's landing page and the agent's config — removing that
+is real design work. Multiplicity *within* a client stays: hotel `units` and
+PBordo `stores` remain ordinary rows.
+
+Remaining decisions were taken in plan.md §629: Authelia is the admin identity,
+the agents read Wintouch over SQL but write through its own assemblies, only
+feedback responses and check-in history migrate (everything else re-syncs), all
+three half-built legacy features are in scope, each app owns its SMTP sender,
+guest text stays per-client editable, and **`tally` is built first** — it is
+smaller and proves agent enrolment and the tunnel WebSocket on a cheap surface.
+App code follows `apps/price-compare/app/`: one source dir per service with its
+own Dockerfile, tests and CI job.
+
+The `sample/` copies stay reference-only. Per-slice scope is still proposed
+before anything is built.
+
+- [ ] **Prove the agent WebSocket survives the Cloudflare Tunnel** — the
+      server side is built and works end to end through real containers
+      (plan.md §634): an agent dials out to `/agent/connect`, authenticates
+      with its enrolment token, and browser reads relay to it live. What is
+      **not** proven is the one hop that cannot be tested here — a long-lived
+      WebSocket through Cloudflare Tunnel → NPM → the container. Check on
+      `beta`: the socket establishes through the public hostname (the Windows agent from §669 did), survives
+      longer than the tunnel's idle timeout (the 30 s ping/pong should carry
+      it), and reconnects by itself after the tunnel restarts. If it does not
+      hold, §627 records the fallback — timer-pushed snapshots with a cached
+      API — and that is a design change, not a patch.
+- [ ] **First real build and a live run of the hotel agent, on the Windows
+      machine with Wintouch installed** — `apps/hotel/agent/` (plan.md §653)
+      is a close, call-by-call port of the legacy's own DAO classes, and it
+      builds clean against the real Wintouch assemblies (checked from WSL by
+      pointing the project's `HintPath`s at the mounted DLLs and building
+      with `dotnet build`) — but nothing in that session could run it. There
+      is no CI job for this project either (unlike `tally-agent`'s): the
+      Wintouch DLLs it references are proprietary and per-install, so they
+      can never be vendored into this public repo or fetched by CI. On the
+      real machine: build it (`dotnet build -c Release`, into
+      `C:\wintouch\sgw` so the assemblies are on the search path), issue an
+      enrolment code from hotel-core, run `Hotel.Agent.exe enrol <CODE>`,
+      install the service, and confirm a tick actually completes —
+      `SetCurrentUser`/`SetDatabase`/`SwitchContext` succeed, units/guests/
+      reservations land in hotel-core, and a real online check-in writes
+      back into Wintouch (the `observacoes` stamp shows up on the
+      reservation, and `AvisarObservacoes` flags it for reception). Also
+      confirm check-out billing (plan.md §656) on the same machine: flip a
+      unit's check-out billing switch on, let a reservation check out so the
+      agent computes its bill, settle it in hotel-admin (to the guest on
+      file, and separately to an overridden entity code), and confirm the
+      agent's next tick actually moves the reservation's Wintouch account —
+      `Contas.GetListContasAbertas` shows the charges under the chosen
+      entity, not the guest's own account, when an override was used.
+- [ ] **Confirm the installed Tally agent serves live Wintouch reads** —
+      plan.md §669 proved install + enrolment, not the data. Open the shop's
+      dashboard on `https://tally.tx-home-utils.com/`: it should show live
+      tables, guests and open tabs (not an offline/error state), and one
+      number (free tables or open tabs) should match Wintouch itself.
+      Invoiced/staff/hourly are empty unless the date has sales (demo data
+      is 2026-07-27, §636). If it misbehaves, stop the service and run
+      `Wintouch.Tally.Agent.exe run` from an elevated console to see its log.
+- [ ] **Prove the Tally agent restarts itself after a crash** — plan.md §669.
+      Run the new setup exe (that also applies the recovery settings to the
+      existing service), check `sc.exe qfailure Wintouch.Tally.Agent` lists restart
+      actions, then from an elevated PowerShell kill it:
+      `Stop-Process -Name Wintouch.Tally.Agent -Force`. Within ~5 s the service
+      should be Running again under a new PID and reconnect in the dashboard.
+      Also try it while the agent is unenrolled or the server is unreachable:
+      it should stay Running and retry, not exit.
+- [ ] **Beta-test that an update rebuilds apps built from source (plan.md §673, §674)**
+      — on `beta`, after pulling this version, run the Update page and watch
+      `tally`: its image should be rebuilt (`docker images tally-tally` shows a
+      new timestamp; the update result names `tally-tally:latest`), not just
+      recreated. The first build is slow (SDK image pull, `npm ci`, `ng build`,
+      .NET publish) and runs under the classic builder — if it fails with a
+      buildx/403 error, that is §290 again. Then the Tally page's **Download
+      setup** card must appear for an admin. The shops page must no longer show "Email
+      settings" (§676), and `tally-db` must have no `smtp_settings` table. Tally's and hotel's build contexts moved
+      (`apps/tally/app`, `apps/hotel/api`) so the unreadable `data/db` is no
+      longer inside them — if `hotel` is installed, its update must rebuild
+      `hotel-core` too rather than fail with "can't stat".
+- [ ] **Show the running day's figures from the new agent (plan.md §677)** —
+      after installing the new setup exe, the shop page must say "Business day
+      27/07/2026" (this box's demo day) and show invoiced €9,640.16 and the
+      **Items sold** tab with 107 items / 434 units, each with its article code
+      and family (top: Cerveja Barona Lagger P0316 ×33), and no "Pode Sair Mesa" — not
+      empty (§678).
+- [ ] **Look at older days from the new agent (plan.md §682)** — after installing
+      the new setup exe, the shop page has a **Day** picker. Pick 03/06/2026: the
+      header must read "Closed day 03/06/2026", invoiced €9,494.45, staff led by
+      Philipe Santos, payments Cartao €7,950.53 / Dinheiro €1,154.92 / On Line
+      €500.00 (sales only — no refunds), the items table topped by Couvert, and no
+      open-tabs/tables/guests cards or Tables tab. **Running day** must return to
+      27/07/2026 with €9,640.16 and the live panels. Also try a day with a group
+      menu priced on its header (14/05/2026: "Menu Grupo 50" ×16 = €960.00).
+- [ ] **Check refunds on a running day (plan.md §684)** — devolutions are subtracted
+      with `-ABS(x)`, which is right whichever sign the live `wsir_vnd_vendas` table
+      uses, but no refund has been on a running day yet. The next time one is issued,
+      confirm invoiced, the staff line, the payment method and the item all drop by
+      the refund, and match Wintouch's own dashboard.
+- [ ] **Compare the closed-day counters with Wintouch (plan.md §683, §686)** — 23/06
+      checked (§686): invoiced, transactions and discounts match the per-document
+      PDF (discounts by 1 cent). Customers (52) and Consumptions (363.51) for closed
+      days are still derived, not compared, and Wintouch's dashboard only exists for
+      the current working day. Check at the end of a working day: note Tally's
+      running-day cards (matched to Wintouch's dashboard), and the next day open that
+      date on the Day picker — the archive's Customers and Consumptions should equal
+      the running-day ones.
+- [ ] **Confirm the agent comes back within seconds of a dashboard update
+      (plan.md §679)** — with the new setup exe installed, run an Update that
+      rebuilds Tally. The shop should show Offline only while the container is
+      down and return to Online within ~10 s of it being healthy, and the
+      Windows event log should show short retries ("retrying in 00:00:02/04/08"),
+      never "token may have been revoked" for a 503.
+- [ ] **Run the single-file Tally setup for real, elevated** — plan.md §670.
+      Its prompts, `install.config` presets and validation were tested
+      un-elevated, and the Docker build of the exe on Linux; the elevated part
+      (copying into Program Files, `sc.exe create`/`failure`, starting the
+      service) has not run. On `beta`: as an admin, click **Download setup**
+      on the Tally page (file named `Wintouch.Tally.Agent-Setup-1.0.0-<hash>.exe`),
+      open it (UAC prompt appears), answer the prompts and confirm the service
+      is Running and the shop shows connected. Then issue a fresh code and
+      open it again over the installed agent: it should stop the service,
+      replace the exe, start it on the new token and reconnect — not fail on
+      the locked exe or on `sc.exe create`. It must not ask for the URL, the
+      Wintouch folder or a code (§681) — only "Keeping the installed settings…". Finally rebuild after touching any
+      agent file and confirm the page shows a different version hash.
+      Once the new agent is connected, the shops list (Version column), the shop's page and Manage → Agent must
+      show its version, still show it after stopping the service, and the
+      Manage panel should flag a mismatch with the downloadable version (§672).
+- [ ] **Confirm `estado` semantics with a second Wintouch install** — §636
+      reads `wsir_mst_mesas.estado` as 0 free, 1 awaiting payment, 2 occupied,
+      from the labels on the legacy SQL files plus the live `vallado` data
+      (161 at 0, 4 at 2). The legacy Angular read it the other way round. No
+      row with `estado = 1` has been seen yet, so the awaiting-payment case is
+      inferred rather than observed — worth confirming on a shop that has a
+      table with the bill requested.
+- [ ] **Verify `hotel-core`'s guest-email scheduler on the live stack** —
+      plan.md §651, §652. Everything is proven against a real database in CI:
+      the offset math, the flow/active-flag gating, and "a failed send
+      leaves the row unmarked so the next tick retries" — but nothing off
+      the live stack can prove the one piece that only exists when the app
+      is actually exposed: that `HOTEL_CHECKIN_URL` / `HOTEL_PULSE_URL`
+      resolve to the real `hotel-checkin`/`hotel-pulse` hostnames (the new
+      `additionalExposures.urlEnvKey` mechanism) rather than the
+      `localhost:<port>` compose default, and that a real SMTP send through
+      them lands a usable link in an inbox. Check on `beta`: set a unit's
+      `checkin_is_active` + a real SMTP sender, seed (or wait for the agent
+      to sync) a reservation whose check-in date is within the offset, and
+      confirm the email arrives with a working `https://hotel-checkin.…`
+      link — then the same for a post-checkout quiz email and the
+      15-minute agent-down alert. Also confirm the birthday and promo
+      flows (§652, no guest link/page, so no exposure dependency): flip a
+      unit's `birthday_is_active` + `promo_is_active` on, seed a reservation
+      spanning today with a guest whose `birth_date` matches today, and
+      confirm both the birthday email and the promo email arrive.
