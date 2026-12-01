@@ -838,3 +838,8 @@ before anything is built.
       dotenv files show mode 660 (`stat -c %a`), Docker's daemon.json has
       log-opts of 10m x 3, a newly recreated container shows max-size in
       `docker inspect`, and the dashboard can still save an app's config.
+- [ ] **Beta-test Dozzle and Home Page without the raw Docker socket (audit Q5, issue #15)**
+      On beta, confirm Dozzle lists containers and streams logs through its
+      docker-proxy sidecar, Dozzle has no tunnel hostname (LAN only), Home
+      Page still shows its tiles, and neither the Dozzle nor the Home Page
+      container has /var/run/docker.sock in its Mounts (`docker inspect`).

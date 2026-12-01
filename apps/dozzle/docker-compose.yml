@@ -1,26 +1,52 @@
-# Last checked for a newer image: 2026-09-16 - bump this date (even with
+# Last checked for a newer image: 2026-12-01 - bump this date (even with
 # no other change) to force a re-pull on every machine that pulls this
 # commit; self-update only recreates an app whose apps/<name>/** changed
 # since its last deploy, so this is what moves a `latest`-tagged image
 # forward without a version-tag bump to diff against (§449).
 services:
+  # Dozzle only needs to list containers, read their logs and watch events.
+  # Mounting the raw Docker socket would hand it (and anyone who gets past its
+  # auth, which is off by default) full control of the host: a read-only bind
+  # mount does not stop API writes. This sidecar is the only container that
+  # sees the socket, and it answers only the read endpoints below.
+  docker-proxy:
+    mem_limit: 64m
+    mem_reservation: 16m
+    # Same pin as the root stack's docker-socket-proxy.
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      EVENTS: "1"
+      INFO: "1"
+      VERSION: "1"
+      PING: "1"
+      # Explicitly off so a future image default cannot enable writes or exec.
+      POST: "0"
+      EXEC: "0"
+    # No published ports: the proxy is reachable only from this compose network.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
   dozzle:
     mem_limit: 128m
     mem_reservation: 32m
     image: amir20/dozzle:latest
     restart: unless-stopped
+    depends_on:
+      - docker-proxy
     ports:
       - "${DOZZLE_PORT:-10140}:8080"
     environment:
       DOZZLE_AUTH_PROVIDER: ${DOZZLE_AUTH_PROVIDER:-none}
+      # Talk to Docker through the read-only proxy, not the raw socket.
+      DOCKER_HOST: tcp://docker-proxy:2375
     labels:
       - "homepage.group=Infrastructure"
       - "homepage.name=Dozzle"
       - "homepage.icon=dozzle.png"
       - "homepage.href=http://localhost:${DOZZLE_PORT:-10140}"
       - "homepage.description=Real-time Docker container log viewer"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     healthcheck:
       test: ["CMD", "/dozzle", "healthcheck"]
       interval: 30s

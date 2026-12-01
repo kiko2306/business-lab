@@ -235,7 +235,7 @@ describe('samba is LAN-only', () => {
     expect(SERVICES['samba'].exposurePortEnvVar).toBeUndefined();
   });
 
-  it('samba, clamav and jellyfin are flagged lanOnly', () => {
+  it('samba, clamav, jellyfin and dozzle are flagged lanOnly', () => {
     const lanOnly = Object.entries(SERVICES)
       .filter(([, s]) => s.lanOnly)
       .map(([name]) => name)
@@ -245,7 +245,9 @@ describe('samba is LAN-only', () => {
     // auto-exposure (§331) from publishing a broken hostname for it.
     // jellyfin — media streamed on-premises only (§344); no SSO, weak own
     // login, not for the public tunnel.
-    expect(lanOnly).toEqual(['clamav', 'jellyfin', 'samba']);
+    // dozzle — no login of its own, shows every container's logs; never
+    // on the tunnel.
+    expect(lanOnly).toEqual(['clamav', 'dozzle', 'jellyfin', 'samba']);
   });
 
   it('flags the keys-to-the-kingdom apps overlayOnly, keeping them off the public tunnel', () => {

@@ -13,6 +13,12 @@ The version string shown in the dashboard footer lives in the repo-root
 this file, and the README line together; the `package.json` version fields
 are frozen and unused.
 
+## [0.173.45] — 2026-12-01
+
+### Security
+
+- Dozzle reads Docker through a read-only proxy and stays off the tunnel; Home Page no longer mounts the Docker socket
+
 ## [0.173.44] — 2026-12-01
 
 ### Security

@@ -659,6 +659,9 @@ export const SERVICES: Record<string, ServiceDefinition> = {
     icon: 'logs',
     category: 'Monitoring & Management',
     composePath: 'apps/dozzle/docker-compose.yml',
+    // No login of its own by default and it shows every container's logs, so
+    // it must never be published on the tunnel (audit Q5, issue #15).
+    lanOnly: true,
     healthCheck: {
       enabled: false,
     },

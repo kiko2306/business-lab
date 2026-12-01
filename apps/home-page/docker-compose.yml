@@ -1,5 +1,5 @@
 
-# Last checked for a newer image: 2026-09-16 - bump this date (even with
+# Last checked for a newer image: 2026-12-01 - bump this date (even with
 # no other change) to force a re-pull on every machine that pulls this
 # commit; self-update only recreates an app whose apps/<name>/** changed
 # since its last deploy, so this is what moves a `latest`-tagged image
@@ -27,11 +27,10 @@ services:
       # files must be present when the container starts — a plain bind mount,
       # not a copy-on-start. §131.1.
       - ./data/icons:/app/public/icons:ro
-      # Read-only Docker access for label-based service discovery: every
-      # other app in apps/*/docker-compose.yml carries homepage.* labels, and
-      # Homepage only lists a labeled container while it's actually running
-      # (docker.yaml below wires the socket up as a provider).
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # No Docker socket on purpose (audit Q5, issue #15): homepageConfig.ts
+      # writes docker.yaml comment-only and generates services.yaml itself, so
+      # the tiles never need Docker. A socket here would give anyone who
+      # reaches this public page control of the host for no benefit.
     # Homepage lists itself for the same reason every other app carries these:
     # the rule is that a running app is on the start page, with no exceptions
     # to remember when the next app is added.
