@@ -1,7 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { query } from '../utils/database';
 import {
-  subscribe,
   unsubscribeByToken,
   listActiveSubscribers,
   listAllSubscribers,
@@ -9,6 +8,8 @@ import {
   removeSubscriber,
   resubscribeByToken,
   senderFromBaseUrl,
+  requestSubscription,
+  confirmSubscription,
 } from './advertSubscribers';
 
 vi.mock('../utils/database', () => ({ query: vi.fn() }));
@@ -17,20 +18,6 @@ const mockedQuery = vi.mocked(query);
 
 beforeEach(() => {
   mockedQuery.mockReset();
-});
-
-describe('subscribe', () => {
-  it('upserts on email, generating a fresh token to insert but not touching it on conflict', async () => {
-    mockedQuery.mockResolvedValueOnce({ rows: [] } as never);
-
-    await subscribe('reader@example.com');
-
-    expect(mockedQuery).toHaveBeenCalledTimes(1);
-    const [sql, params] = mockedQuery.mock.calls[0];
-    expect(sql).toContain('ON CONFLICT (email) DO UPDATE SET unsubscribed_at = NULL');
-    expect(sql).not.toContain('unsubscribe_token = ');
-    expect(params).toEqual(['reader@example.com', expect.any(String)]);
-  });
 });
 
 describe('unsubscribeByToken', () => {
@@ -58,7 +45,9 @@ describe('listActiveSubscribers', () => {
     } as never);
 
     await expect(listActiveSubscribers()).resolves.toEqual([{ email: 'a@example.com', unsubscribeToken: 'tok-a' }]);
-    expect(mockedQuery.mock.calls[0][0]).toContain('WHERE unsubscribed_at IS NULL');
+    const sql = String(mockedQuery.mock.calls[0][0]);
+    expect(sql).toContain("status = 'active'");
+    expect(sql).toContain('unsubscribed_at IS NULL');
   });
 });
 
@@ -155,5 +144,121 @@ describe('senderFromBaseUrl', () => {
   it('is null when there is no usable URL', () => {
     expect(senderFromBaseUrl(null)).toBeNull();
     expect(senderFromBaseUrl('not a url')).toBeNull();
+  });
+});
+
+// Audit Q16 / issue #21: double opt-in. The public form only ever creates a PENDING
+// row; the emailed token activates it; an opt-out is never undone by the form.
+// requestSubscription's contract: { confirmToken } is set only when a confirmation
+// mail must go out (a new pending row), otherwise it is undefined.
+describe('requestSubscription (double opt-in)', () => {
+  it('inserts a new address as pending with an expiring confirm token, and returns the token to mail', async () => {
+    mockedQuery.mockResolvedValueOnce({ rows: [{ confirm_token: 'confirm-tok' }] } as never);
+
+    const result = await requestSubscription('new@example.com');
+
+    expect(result.confirmToken).toBe('confirm-tok');
+    const [sql, params] = mockedQuery.mock.calls[0];
+    expect(sql).toContain('INSERT INTO advert_subscribers');
+    expect(sql).toContain("'pending'");
+    expect(sql).toContain('confirm_expires_at');
+    expect(sql).toContain('ON CONFLICT (email) DO NOTHING');
+    expect(params).toContain('new@example.com');
+  });
+
+  it('never re-activates an opted-out address: no mail, no write that clears the opt-out', async () => {
+    mockedQuery
+      .mockResolvedValueOnce({ rows: [] } as never) // insert hit the conflict
+      .mockResolvedValueOnce({ rows: [{ status: 'active', unsubscribed_at: new Date() }] } as never);
+
+    const result = await requestSubscription('gone@example.com');
+
+    expect(result.confirmToken).toBeUndefined();
+    for (const [sql] of mockedQuery.mock.calls) {
+      expect(sql).not.toMatch(/SET[^;]*unsubscribed_at\s*=\s*NULL/);
+      expect(sql).not.toMatch(/UPDATE/);
+    }
+  });
+
+  it('a second subscribe while pending adds no second row and sends no second mail', async () => {
+    mockedQuery
+      .mockResolvedValueOnce({ rows: [] } as never)
+      .mockResolvedValueOnce({ rows: [{ status: 'pending', unsubscribed_at: null }] } as never);
+
+    const result = await requestSubscription('wait@example.com');
+
+    expect(result.confirmToken).toBeUndefined();
+    const inserts = mockedQuery.mock.calls.filter(([sql]) => /INSERT/.test(sql));
+    expect(inserts).toHaveLength(1);
+  });
+
+  it('a pending address whose link expired gets a fresh token and expiry, returned to mail', async () => {
+    mockedQuery
+      .mockResolvedValueOnce({ rows: [] } as never) // insert hit the conflict
+      .mockResolvedValueOnce({
+        rows: [{ status: 'pending', unsubscribed_at: null, confirm_expires_at: new Date(Date.now() - 60_000) }],
+      } as never) // read
+      .mockResolvedValueOnce({ rows: [{ confirm_token: 'fresh-tok' }] } as never); // update
+
+    const result = await requestSubscription('stale@example.com');
+
+    expect(result.confirmToken).toBe('fresh-tok');
+    const [sql, params] = mockedQuery.mock.calls[2];
+    expect(sql).toContain('UPDATE advert_subscribers');
+    expect(sql).toContain('confirm_token = $2');
+    expect(sql).toMatch(/confirm_expires_at\s*=\s*NOW\(\)\s*\+/);
+    expect(sql).toContain("status = 'pending'");
+    expect(params).toContain('stale@example.com');
+  });
+
+  it('a pending address with a still-valid link is unchanged: no update, no second mail', async () => {
+    mockedQuery
+      .mockResolvedValueOnce({ rows: [] } as never)
+      .mockResolvedValueOnce({
+        rows: [{ status: 'pending', unsubscribed_at: null, confirm_expires_at: new Date(Date.now() + 3_600_000) }],
+      } as never);
+
+    const result = await requestSubscription('fresh@example.com');
+
+    expect(result.confirmToken).toBeUndefined();
+    expect(mockedQuery.mock.calls.every(([sql]) => !/UPDATE/.test(String(sql)))).toBe(true);
+  });
+
+  it('an already-active address is left alone, with no mail', async () => {
+    mockedQuery
+      .mockResolvedValueOnce({ rows: [] } as never)
+      .mockResolvedValueOnce({ rows: [{ status: 'active', unsubscribed_at: null }] } as never);
+
+    expect((await requestSubscription('in@example.com')).confirmToken).toBeUndefined();
+  });
+});
+
+describe('confirmSubscription', () => {
+  it('activates only a still-pending, unexpired row matching the token, and reports true', async () => {
+    mockedQuery.mockResolvedValueOnce({ rows: [{ id: 1 }], rowCount: 1 } as never);
+
+    expect(await confirmSubscription('confirm-tok')).toBe(true);
+
+    const [sql, params] = mockedQuery.mock.calls[0];
+    expect(sql).toContain("status = 'active'");
+    expect(sql).toContain('confirm_token = $1');
+    expect(sql).toContain("status = 'pending'");
+    expect(sql).toMatch(/confirm_expires_at\s*>\s*NOW\(\)/);
+    expect(params).toEqual(['confirm-tok']);
+  });
+
+  it('reports false, changing nothing, for an expired or unknown token', async () => {
+    mockedQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
+    expect(await confirmSubscription('expired-or-unknown')).toBe(false);
+  });
+});
+
+describe('listActiveSubscribers (unconfirmed are never mailed)', () => {
+  it('selects only confirmed, not-opted-out rows', async () => {
+    mockedQuery.mockResolvedValueOnce({ rows: [] } as never);
+    await listActiveSubscribers();
+    const [sql] = mockedQuery.mock.calls[0];
+    expect(sql).toContain("status = 'active'");
+    expect(sql).toContain('unsubscribed_at IS NULL');
   });
 });

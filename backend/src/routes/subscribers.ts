@@ -1,8 +1,15 @@
 import { Router, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { schemas, validateBody, validateParams } from '../middleware/validation';
-import { subscribe, unsubscribeByToken, resubscribeByToken, senderFromBaseUrl } from '../services/advertSubscribers';
+import {
+  requestSubscription,
+  confirmSubscription,
+  unsubscribeByToken,
+  resubscribeByToken,
+  senderFromBaseUrl,
+} from '../services/advertSubscribers';
 import { getDashboardBaseUrl } from '../utils/generalSettings';
+import { sendMail } from '../utils/mailSend';
 
 const router = Router();
 
@@ -26,19 +33,53 @@ const subscribersLimiter = rateLimit({
 router.post('/', subscribersLimiter, validateBody(schemas.subscriberSubscribe), async (req: Request, res: Response) => {
   const { email, redirect } = req.body as { email: string; redirect?: string };
   try {
-    await subscribe(email);
+    const { confirmToken } = await requestSubscription(email);
+    if (confirmToken) {
+      // A mail failure must not change the answer (the form would reveal which
+      // addresses are new) nor leak SMTP details; the visitor can submit again
+      // only after the pending row is gone, so log it for the owner.
+      try {
+        const baseUrl = await getDashboardBaseUrl();
+        await sendMail({
+          to: email,
+          subject: 'Confirm your subscription',
+          text: `Please confirm your subscription by opening this link and pressing the button:\n\n${baseUrl}/confirm/${confirmToken}\n\nThe link works for 48 hours. If you did not ask for this, ignore this email and nothing happens.`,
+        });
+      } catch (mailErr) {
+        console.error('Subscribe confirmation mail failed:', (mailErr as Error).message);
+      }
+    }
+    // Same answer for every case so the form cannot be used to probe the list.
     if (redirect) {
       return res.redirect(303, redirect);
     }
     return res
       .status(200)
       .type('html')
-      .send('<!doctype html><html><body><p>You’re subscribed.</p></body></html>');
+      .send('<!doctype html><html><body><p>Check your inbox to confirm your subscription.</p></body></html>');
   } catch (err) {
     console.error('Subscribe error:', (err as Error).message);
     return res.status(500).json({ error: 'Could not subscribe. Try again later.' });
   }
 });
+
+// POST /api/subscribers/confirm/:token — the button on the frontend's
+// /confirm/:token page. A POST for the same link-scanner reason as unsubscribe.
+// 410 for an unknown, used or expired token.
+router.post(
+  '/confirm/:token',
+  subscribersLimiter,
+  validateParams(schemas.subscriberToken),
+  async (req: Request, res: Response) => {
+    try {
+      const confirmed = await confirmSubscription(req.params.token);
+      return confirmed ? res.status(204).send() : res.status(410).json({ error: 'This confirmation link has expired.' });
+    } catch (err) {
+      console.error('Confirm error:', (err as Error).message);
+      return res.status(500).json({ error: 'Could not confirm. Try again later.' });
+    }
+  }
+);
 
 // POST /api/subscribers/unsubscribe/:token — what the frontend's
 // /unsubscribe/:token page calls when the person taps its one button

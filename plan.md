@@ -36979,3 +36979,7 @@ Issue #24 (audit Q21). The recovery page's admin password reset sent whatever wa
 ## 980. Node 22 everywhere
 
 Issue #45 (audit Q39). Node 20 reached end of life; every Dockerfile (backend, frontend, frontend test image, pantry, price-compare), CI's setup-node, `scripts/check.sh` and the E2E build now use Node 22, and the backend's engines field says `>=22`. Angular 21 (the real version; CLAUDE.md and PRODUCT.md still said 18) supports it. Verified in containers: test image rebuilt, frontend 628 specs, frontend build, backend image build and E2E all pass. Hotel and tally were already on Node 22.
+
+## 981. Subscriber double opt-in (audit Q16, issue #21)
+
+The public subscribe form no longer activates anyone. It creates a pending row in advert_subscribers and mails a confirm link that expires after 48 hours; only a press on the button on the link's page (`/confirm/:token`, a POST, so a mail scanner opening the link changes nothing) makes the row active. The sender lists only active rows. An address that is opted out, pending or already active gets no mail and no change, and the form answers the same "check your inbox" page for every case, so it cannot be used to probe the list. Existing rows default to active, so nobody already on the list stops getting mail. A pending address whose link expired can ask again: `requestSubscription` issues a fresh token and 48-hour expiry and the route mails it; a pending row with a still-valid link stays unchanged (no second mail). The old `subscribe()` and its test were deleted.

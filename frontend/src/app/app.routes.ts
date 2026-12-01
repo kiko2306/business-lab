@@ -41,6 +41,14 @@ export const routes: Routes = [
     title: 'accessDenied.title',
   },
   {
+    // The link in the subscription confirmation email (audit Q16): reachable
+    // signed out, no guard. Opening it changes nothing; a button POSTs.
+    path: 'confirm/:token',
+    loadComponent: () =>
+      import('./pages/confirm-subscription/confirm-subscription.component').then((m) => m.ConfirmSubscriptionComponent),
+    title: 'confirmSubscription.title',
+  },
+  {
     // The unsubscribe link riding in every sent advert email's footer
     // (plan.md §612): reachable signed out, no guard.
     path: 'unsubscribe/:token',

@@ -298,6 +298,15 @@ export class OperationsService {
     );
   }
 
+  /** What the public /confirm/:token page calls when the person presses its button (audit Q16) — a POST, signed out. */
+  confirmSubscription(token: string): Observable<void> {
+    return this.http.post<void>(
+      `${API_BASE_URL}/subscribers/confirm/${encodeURIComponent(token)}`,
+      {},
+      { context: new HttpContext().set(SKIP_AUTH, true).set(SKIP_GLOBAL_ERROR_HANDLING, true) }
+    );
+  }
+
   /** "Changed your mind?" on the unsubscribe page (plan.md §854) — the person's own token, signed out. */
   resubscribe(token: string): Observable<void> {
     return this.http.post<void>(

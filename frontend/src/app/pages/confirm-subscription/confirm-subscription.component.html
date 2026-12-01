@@ -1,0 +1,34 @@
+<app-auth-shell [kicker]="'confirmSubscription.kicker' | t" [title]="'confirmSubscription.title' | t" size="wide">
+  <div class="text-center">
+    @if (!done && token) {
+      <p class="text-body-secondary">{{ 'confirmSubscription.intro' | t }}</p>
+    }
+
+    <!-- One live region for the wait and the result, present from the start so a change is announced. -->
+    <div role="status" class="mb-3">
+      @if (working) {
+        <span class="text-body-secondary">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'confirmSubscription.working' | t }}
+        </span>
+      }
+      @if (done) {
+        <div class="alert alert-success mb-0">{{ 'confirmSubscription.done' | t }}</div>
+      }
+    </div>
+
+    @if (error) {
+      <div role="alert" class="alert alert-danger">{{ error }}</div>
+    }
+
+    @if (token && !done) {
+      <button
+        type="button"
+        class="btn btn-primary btn-lg confirm-subscription__confirm"
+        [attr.aria-disabled]="working ? 'true' : null"
+        (click)="confirm()"
+        >
+        {{ (error ? 'confirmSubscription.retry' : 'confirmSubscription.button') | t }}
+      </button>
+    }
+  </div>
+</app-auth-shell>
