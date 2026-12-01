@@ -3,7 +3,7 @@
 # drive the real dashboard with Playwright — login, navigation, the invite-
 # gated Users page, and the full TOTP second-factor journey (plan.md §131.5).
 #
-# Everything runs in containers: the frontend build in node:20, Playwright in
+# Everything runs in containers: the frontend build in node:22, Playwright in
 # the official image. There is no host Node dependency, matching the rest of
 # the project's commands. CI runs this same script as its own job.
 #
@@ -26,7 +26,7 @@ COMPOSE_FILES=(-f "${ROOT_DIR}/docker-compose.test.yml")
 # Keep this tag in step with @playwright/test in e2e/package.json — the image
 # ships the matching browsers.
 PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v1.48.0-jammy"
-NODE_IMAGE="node:20"
+NODE_IMAGE="node:22"
 
 KEEP_STACK="${KEEP_STACK:-0}"
 
@@ -50,7 +50,7 @@ wait_for_http() {
   return 1
 }
 
-echo "==> Building the frontend bundle (node:20)"
+echo "==> Building the frontend bundle (node:22)"
 docker run --rm -v "${ROOT_DIR}":/repo -w /repo/frontend "${NODE_IMAGE}" \
   sh -c "npm ci && npm run build"
 

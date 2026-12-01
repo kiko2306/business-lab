@@ -1,6 +1,6 @@
 // Mirrors frontend/karma.conf.js: the same headless-Chrome setup, so both
 // workspaces run in the one `business-lab-frontend-test` image (node 20 plus
-// the shared libraries Chrome needs, which plain node:20 lacks).
+// the shared libraries Chrome needs, which plain node:22 lacks).
 process.env.CHROME_BIN = require('puppeteer').executablePath();
 
 module.exports = function (config) {

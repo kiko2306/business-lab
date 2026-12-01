@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 
 WORKDIR /app
 
@@ -8,14 +8,14 @@ RUN npm ci
 COPY src ./src
 RUN npm run build
 
-FROM node:20-alpine AS deps
+FROM node:22-alpine AS deps
 
 WORKDIR /app
 
 COPY package*.json ./
 RUN npm ci --omit=dev
 
-FROM node:20-alpine AS runtime
+FROM node:22-alpine AS runtime
 
 # GID of the host's docker group, so the non-root app user can read/write
 # the apps/ directory (bind-mounted with that group ownership) to manage

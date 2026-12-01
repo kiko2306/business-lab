@@ -14,7 +14,7 @@ paths:
 | `backend/src/config/services.ts` | The service registry — the allowlist of every manageable app. Start here when you add an app. |
 | `backend/src/services/` | The business logic: running compose, exposure, backup, and making the per-app config. |
 | `backend/src/routes/` | The Express routes, kept thin. |
-| `frontend/src/app/` | The Angular 18 standalone components, on Bootstrap 5. |
+| `frontend/src/app/` | The Angular 21 standalone components, on Bootstrap 5. |
 | `apps/<name>/` | One compose project per app: `docker-compose.yml`, `.env.example`, and the gitignored `.env` and `data/`. |
 | `docs/` | The operator docs — keep `ports.md`, `app-credentials.md`, `first-run.md` and `licences.md` current, not dreamt up. |
 | `start.sh` | Host bootstrap: the daemon config, the port allocation and the first run. |

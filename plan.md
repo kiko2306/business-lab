@@ -36975,3 +36975,7 @@ Audit question 5 found two apps mounting /var/run/docker.sock read-only. A read-
 ## 979. Recovery page: validation, in-flight guard, confirm step
 
 Issue #24 (audit Q21). The recovery page's admin password reset sent whatever was typed, sent twice on a double click, and acted without asking. It now checks the username is present and the password meets the backend's 8 to 128 character rule before anything is sent, shows the error in a role="alert" element, asks for confirmation through the app's danger confirm dialog, and holds an in-flight flag (set before the dialog opens) that disables the button and ignores a second click. Haiku wrote the specs first; the first red run crashed Karma because a service spy returned undefined, which led to the stub-every-call lesson in the routing skill. Frontend 628 specs and E2E pass.
+
+## 980. Node 22 everywhere
+
+Issue #45 (audit Q39). Node 20 reached end of life; every Dockerfile (backend, frontend, frontend test image, pantry, price-compare), CI's setup-node, `scripts/check.sh` and the E2E build now use Node 22, and the backend's engines field says `>=22`. Angular 21 (the real version; CLAUDE.md and PRODUCT.md still said 18) supports it. Verified in containers: test image rebuilt, frontend 628 specs, frontend build, backend image build and E2E all pass. Hotel and tally were already on Node 22.

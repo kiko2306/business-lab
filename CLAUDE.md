@@ -51,7 +51,7 @@ All work is committed to the rolling `dev` branch, never straight to `beta` or `
 
 ## Layout and conventions
 
-Service registry `backend/src/config/services.ts`; business logic `backend/src/services/`; thin routes `backend/src/routes/`; Angular 18 standalone components in `frontend/src/app/`; one compose project per app in `apps/<name>/`; operator docs in `docs/`; terms in `GLOSSARY.md`; decisions in `docs/adr/`. Tests live beside the code (`*.test.ts`, vitest). Comments explain why. Adding an app, the port scheme, and the exposure and dependency rules are in `.claude/rules/layout-conventions.md`, loaded when you work in `backend/src`, `frontend/src`, `apps/` or `docs/`.
+Service registry `backend/src/config/services.ts`; business logic `backend/src/services/`; thin routes `backend/src/routes/`; Angular 21 standalone components in `frontend/src/app/`; one compose project per app in `apps/<name>/`; operator docs in `docs/`; terms in `GLOSSARY.md`; decisions in `docs/adr/`. Tests live beside the code (`*.test.ts`, vitest). Comments explain why. Adding an app, the port scheme, and the exposure and dependency rules are in `.claude/rules/layout-conventions.md`, loaded when you work in `backend/src`, `frontend/src`, `apps/` or `docs/`.
 
 ## Never
 

@@ -16,7 +16,7 @@ A dashboard that starts, stops, configures and exposes ~36 self-hosted apps (eac
 Zero-console turnkey. The only host command is `./start.sh`; ingress (Cloudflare Tunnel behind Authelia), secrets, admin bootstraps and backups are derived or generated automatically, and the UI prompts only for what cannot be obtained (a third-party token, once).
 
 ## Operating Context
-Angular 18 + Bootstrap 5 frontend, Node/Express API, Postgres, all in Docker. Deployed per client with its own domain and credentials; the reference deployment (`tx-home-utils.com`) is a no-guarantees dev/test box. Exposed apps appear as tiles on a public Home Page.
+Angular 21 + Bootstrap 5 frontend, Node/Express API, Postgres, all in Docker. Deployed per client with its own domain and credentials; the reference deployment (`tx-home-utils.com`) is a no-guarantees dev/test box. Exposed apps appear as tiles on a public Home Page.
 
 ## Capabilities and Constraints
 - Two shipped languages: English and pt-PT (`frontend/src/app/i18n`); every user-facing string goes through the translate service.

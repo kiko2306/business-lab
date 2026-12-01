@@ -25,15 +25,15 @@ workspace="${1:-}"
 task="${2:-}"
 
 case "$workspace/$task" in
-  backend/test)      docker run --rm -v "$ROOT":/repo -w /repo/backend node:20 npm test ;;
-  backend/typecheck)  docker run --rm -v "$ROOT":/repo -w /repo/backend node:20 npm run typecheck ;;
-  frontend/build)     docker run --rm -v "$ROOT":/repo -w /repo/frontend node:20 npm run build ;;
+  backend/test)      docker run --rm -v "$ROOT":/repo -w /repo/backend node:22 npm test ;;
+  backend/typecheck)  docker run --rm -v "$ROOT":/repo -w /repo/backend node:22 npm run typecheck ;;
+  frontend/build)     docker run --rm -v "$ROOT":/repo -w /repo/frontend node:22 npm run build ;;
   frontend/test)
     docker image inspect business-lab-frontend-test >/dev/null 2>&1 \
       || docker build -t business-lab-frontend-test -f "$ROOT/frontend/Dockerfile.test" "$ROOT/frontend"
     docker run --rm -v "$ROOT":/repo -w /repo/frontend business-lab-frontend-test npm run test:ci
     ;;
-  tally-web/build)    docker run --rm -v "$ROOT":/repo -w /repo/apps/tally/app/web node:20 npm run build ;;
+  tally-web/build)    docker run --rm -v "$ROOT":/repo -w /repo/apps/tally/app/web node:22 npm run build ;;
   tally-web/test)
     # Same image as the dashboard's: node 20 plus the shared libraries headless
     # Chrome needs. Tally's web app had no harness at all until plan.md §806.
