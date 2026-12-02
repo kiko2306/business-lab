@@ -55,7 +55,7 @@ services:
       - "homepage.name=Samba"
       - "homepage.icon=samba.png"
       - "homepage.description=Windows (SMB) network file share on the LAN"
-      - "homepage.href=smb://home-srv-01/"
+      - "homepage.href=smb://srv-live-02/"
     volumes:
       # The share contents — the shared tree (plan.md §202/§219/§310), which
       # lives under Nextcloud (its primary interface, via External Storage at

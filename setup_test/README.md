@@ -3,7 +3,7 @@
 Verifies that a brand-new deployment — `git clone`, prepare the root `.env`,
 `sudo ./start.sh` — comes up correctly.
 
-**Run this on a separate machine (a laptop under WSL), not on `home-srv-01`.**
+**Run this on a separate machine (a laptop under WSL), not on `srv-live-02` (formerly `home-srv-01`).**
 §4 explains why that is much better, and Appendix A keeps the same-host variant
 for reference.
 
@@ -193,7 +193,7 @@ itself and generates `JWT_SECRET`, `JWT_REFRESH_SECRET` and
 `POSTGRES_PASSWORD`, because the template ships them as `change_this_*`.
 
 **Why `TUNNEL_NAME` is worth setting explicitly.** The prompt defaults to
-`$(hostname -s)`. On the server that is `home-srv-01` — the production tunnel's
+`$(hostname -s)`. On the server that is `srv-live-02` — the production tunnel's
 exact name — so pressing Enter there would *reuse* production's tunnel instead
 of creating one. On a laptop the hostname differs, so the trap is much weaker,
 but setting it keeps the tunnel obviously named and easy to find at teardown.
@@ -304,13 +304,13 @@ cd ~/business-lab && sudo docker compose down -v
 ```
 
 Then delete the **`setup-test`** tunnel in the Cloudflare dashboard (check the
-name twice — do not touch `home-srv-01`). Also remove the DNS records and NPM hosts the
+name twice — do not touch `srv-live-02`). Also remove the DNS records and NPM hosts the
 test created — or just leave the second domain in place as a permanent
 staging environment, which is arguably the more useful outcome.
 
 ---
 
-## Appendix A — running it on `home-srv-01` instead
+## Appendix A — running it on `srv-live-02` instead
 
 Only if a second machine isn't available. Four extra hazards apply:
 
@@ -327,7 +327,7 @@ Only if a second machine isn't available. Four extra hazards apply:
    Run at the same commit, and rebuild live afterwards.
 3. **Ports.** Set `FRONTEND_PORT=8091`, `BACKEND_PORT=3100` and
    `CORS_ORIGIN=http://localhost:8091` — `80`/`3000` are taken.
-4. **`TUNNEL_NAME` must be pre-set** to something other than `home-srv-01`, or
+4. **`TUNNEL_NAME` must be pre-set** to something other than `srv-live-02`, or
    `start.sh` reuses production's tunnel and seeds its id into the test
    database.
 

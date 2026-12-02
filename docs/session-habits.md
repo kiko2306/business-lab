@@ -16,7 +16,7 @@ uses. Trimming those plus the hook and `CLAUDE.md` took ~63 KB off it, leaving ~
 - The hook lists only agent-actionable open items, capped at 12, and reports the
   host-verify queue as a count. Classification is by headline verb: an item
   starting `Beta-test`, `Prove`, `Verify`, `Confirm`, `Show`, `Check`, `Run`,
-  `Compare`, `One-off` or `First real build` is the user's to run on home-srv-01.
+  `Compare`, `One-off` or `First real build` is the user's to run on srv-live-02 (formerly home-srv-01).
 
 ## Reading this repo narrowly
 

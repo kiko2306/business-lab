@@ -18,7 +18,7 @@ EOF
 # /clear and re-read every turn (plan.md §894). Item bodies are read on demand.
 #
 # Split by headline verb, because listing all ~91 headlines was still 7 KB per start:
-# most open items are host verification only the user can run on home-srv-01, so the
+# most open items are host verification only the user can run on srv-live-02 (formerly home-srv-01), so the
 # agent can never clear them and listing them every turn buys nothing. They become a
 # count; the items an agent can actually pick up get listed, capped at 12.
 host_verify='^- \[ \] \*\*(Beta-test|Prove|Verify|Confirm|Show |Look at|Check |Run |Compare|One-off|First real build)'
