@@ -37043,3 +37043,9 @@ To build the app with no side effects, its construction moved from index.ts into
 The first real run exposed a bug the fixture tests missed: a router's root route came out as `/users/`. Paths now drop the trailing slash, and when two layers yield the same path and method the first registered wins, as in Express.
 
 Rejected: joi-to-swagger or zod-to-openapi (a dependency for a few dozen lines), keeping YAML (needs a YAML dependency, JSON is valid OpenAPI), deleting the spec outright, documenting both the bare and `/api` mounts, and stamping VERSION into `info.version` (every bump would fail the drift test). The walker reads Express 4 internals; TODO.md now carries an Express 5 decision item that names it.
+
+## 988. Stay on Express 4 for now (Express 5 deferred)
+
+Decision: the backend stays on express ^4.19.2. Express 5 would bring async error propagation, path-to-regexp v8 route syntax and removed deprecated APIs. Those gains are small next to the cost: every route pattern and error middleware needs review, and the OpenAPI walker (backend/src/openapi/generate.ts) reads Express 4 internals (`app._router`, `layer.regexp`, `layer.keys`) and would need a rewrite first.
+
+Revisit when the OpenAPI walker is rewritten or a dependency forces the move. If the decision is reversed, write a spec and tickets first.
